@@ -28,16 +28,8 @@ export function serializeDayLocations(dayLocations, days) {
   return Object.keys(out).length ? out : null
 }
 
-// Flatten all stops' day locations into map points, in date order.
-export function collectDayPoints(stops) {
-  const points = []
-  stops.forEach((stop, stopIndex) => {
-    const byDay = parseDayLocations(stop.day_locations)
-    Object.keys(byDay).sort().forEach(date => {
-      (byDay[date] || []).filter(isValidLoc).forEach((l, i) => {
-        points.push({ key: `${stop.id}-${date}-${i}`, name: l.name, lat: Number(l.lat), lng: Number(l.lng), date, stopIndex, destination: stop.destination })
-      })
-    })
-  })
-  return points
+// Parse a pasted "lat, lng" pair (Google Maps copy format).
+export function parseLatLngPair(text) {
+  const m = String(text).match(/^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/)
+  return m ? [m[1], m[2]] : null
 }

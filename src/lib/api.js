@@ -140,13 +140,30 @@ export async function deleteTrip(id) {
   })
 }
 
-// Stops with coordinates across all trips, for the world map.
-export async function listMappedStops() {
+// One pin per trip (its overview coordinates), for the home-page world map.
+export async function listMappedTrips() {
   const db = await loadDb()
-  const trips = new Map(db.trips.map(t => [t.id, t]))
-  return db.stops
-    .filter(s => s.lat != null && s.lng != null)
-    .map(s => ({ destination: s.destination, lat: s.lat, lng: s.lng, trips: { title: trips.get(s.trip_id)?.title, cover_emoji: trips.get(s.trip_id)?.cover_emoji } }))
+  return db.trips
+    .filter(t => t.lat != null && t.lng != null)
+    .map(t => ({ slug: t.slug, destination: t.destination || t.title, lat: Number(t.lat), lng: Number(t.lng), trips: { title: t.title, cover_emoji: t.cover_emoji } }))
+}
+
+// One-time: give trips without coordinates the average of their stop/visit coordinates.
+// Trips with nothing to average are set to null so they aren't recomputed.
+export async function fillTripCoordinates() {
+  const db = await loadDb()
+  const missing = db.trips.filter(t => !('lat' in t))
+  if (!missing.length) return false
+  const points = await tripPoints()
+  await mutate('Add trip coordinates', d => {
+    for (const t of d.trips) {
+      if ('lat' in t) continue
+      const pts = (points[t.id] || []).filter(([a, b]) => Number.isFinite(a) && Number.isFinite(b))
+      t.lat = pts.length ? +(pts.reduce((s, p) => s + p[0], 0) / pts.length).toFixed(5) : null
+      t.lng = pts.length ? +(pts.reduce((s, p) => s + p[1], 0) / pts.length).toFixed(5) : null
+    }
+  })
+  return true
 }
 
 // Coordinates per trip (stop pins + per-day locations), for guessing watermark regions.

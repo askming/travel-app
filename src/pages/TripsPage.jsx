@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { listTrips, listMappedStops, createTrip as apiCreateTrip, updateTrip, deleteTrip as apiDeleteTrip, logout, tripPoints, saveWatermarks } from '../lib/api'
+import { listTrips, listMappedTrips, fillTripCoordinates, createTrip as apiCreateTrip, updateTrip, deleteTrip as apiDeleteTrip, logout, tripPoints, saveWatermarks } from '../lib/api'
 import { loadRegions, guessRegions, buildWatermark } from '../lib/watermark'
 import { guessLandmark } from '../lib/landmarks'
 import TripWatermark from '../components/TripWatermark'
@@ -98,9 +98,11 @@ export default function TripsPage() {
 
   async function fetchTrips() {
     try {
-      const list = await listTrips()
+      let list = await listTrips()
+      // One-time: trips get a map pin from their stops' coordinates (then edited in the Trip overview).
+      if (await fillTripCoordinates().catch(() => false)) list = await listTrips()
       setTrips(list)
-      setMapStops(await listMappedStops())
+      setMapStops(await listMappedTrips())
       fillMissingWatermarks(list)
     } catch (err) {
       alert(`Couldn't load trips: ${err.message}`)
@@ -192,7 +194,7 @@ export default function TripsPage() {
           <div className="mb-8">
             <div className="flex items-center justify-between mb-2">
               <p className="text-xs font-semibold text-stone-400 uppercase tracking-widest flex items-center gap-1.5">
-                <Map size={12} /> Places visited ({mapStops.length} stops)
+                <Map size={12} /> Places visited ({mapStops.length} trip{mapStops.length !== 1 ? 's' : ''})
               </p>
               <button onClick={() => setShowMap(v => !v)} className="text-xs text-stone-400 hover:text-stone-600">
                 {showMap ? 'Hide map' : 'Show map'}

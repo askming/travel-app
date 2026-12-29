@@ -1,14 +1,16 @@
-import { MapContainer, TileLayer, Marker, Popup, Polyline, CircleMarker, useMap } from 'react-leaflet'
+import { MapContainer, TileLayer, Marker, Popup, Polyline, useMap } from 'react-leaflet'
 import L from 'leaflet'
 import { useEffect, useState } from 'react'
+import { parseDayLocations, isValidLoc } from '../lib/dayLocations'
 
-function NumberedIcon(number) {
+// Numbered pin in the stop's colour (white ring so neighbouring pins stay readable).
+function NumberedIcon(number, color) {
   return L.divIcon({
     className: '',
     html: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 40" width="28" height="40">
-      <circle cx="14" cy="13" r="12" fill="#ef4444" stroke="#b91c1c" stroke-width="1.5"/>
-      <text x="14" y="18" text-anchor="middle" fill="white" font-size="11" font-weight="700" font-family="system-ui">${number}</text>
-      <line x1="14" y1="25" x2="14" y2="39" stroke="#9f1239" stroke-width="2" stroke-linecap="round"/>
+      <line x1="14" y1="24" x2="14" y2="39" stroke="${color}" stroke-width="2.5" stroke-linecap="round"/>
+      <circle cx="14" cy="13" r="12" fill="${color}" stroke="white" stroke-width="2"/>
+      <text x="14" y="17.5" text-anchor="middle" fill="white" font-size="11" font-weight="700" font-family="system-ui">${number}</text>
     </svg>`,
     iconSize: [28, 40],
     iconAnchor: [14, 40],
@@ -35,28 +37,28 @@ function InvalidateOnResize({ height }) {
   return null
 }
 
-function parseActivities(raw) {
-  if (!raw) return null
-  try {
-    const obj = JSON.parse(raw)
-    if (typeof obj === 'object' && !Array.isArray(obj)) {
-      return Object.values(obj).join('\n')
+// Each stop gets its own colour for its pins and the line joining its places.
+const LINE_COLORS = ['#0284c7', '#db2777', '#16a34a', '#d97706', '#7c3aed', '#0d9488', '#dc2626', '#4f46e5']
+// Tied to the stop number so a stop keeps its colour when other stops gain or lose locations.
+const colorOf = number => LINE_COLORS[(number - 1) % LINE_COLORS.length]
+
+// Places per stop, in visit order: its day locations, or (older stops) the stop's own coordinates.
+function stopGroups(stops) {
+  return stops.map((stop, i) => {
+    const byDay = parseDayLocations(stop.day_locations)
+    const places = Object.keys(byDay).sort().flatMap(date =>
+      (byDay[date] || []).filter(isValidLoc).map(l => ({ name: l.name, lat: Number(l.lat), lng: Number(l.lng), date })))
+    if (!places.length && stop.lat != null && stop.lng != null && stop.lat !== '' && stop.lng !== '') {
+      places.push({ name: '', lat: Number(stop.lat), lng: Number(stop.lng), date: stop.start_date })
     }
-  } catch {}
-  return raw
+    return { stop, number: i + 1, places }
+  }).filter(g => g.places.length)
 }
 
-function stripMd(text) {
-  if (!text) return ''
-  return text
-    .replace(/\*\*(.*?)\*\*/g, '$1')
-    .replace(/\*(.*?)\*/g, '$1')
-    .replace(/\[(.*?)\]\(.*?\)/g, '$1')
-    .replace(/^[-*+]\s/gm, '')
-    .trim()
-}
+const fmtDay = d => (d ? new Date(d + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : '')
 
-export default function TripMap({ stops, dayPoints = [] }) {
+// `stops`: all of the trip's stops in timeline order (numbers match the timeline badges).
+export default function TripMap({ stops }) {
   const [height, setHeight] = useState(() => (window.innerWidth < 640 ? 300 : 384))
 
   // Drag handle works with mouse, touch and pen (pointer events).
@@ -75,17 +77,16 @@ export default function TripMap({ stops, dayPoints = [] }) {
     document.addEventListener('pointercancel', onUp)
   }
 
-  if (stops.length === 0 && dayPoints.length === 0) {
+  const groups = stopGroups(stops)
+  if (!groups.length) {
     return (
-      <div className="h-80 bg-stone-100 rounded-xl flex items-center justify-center text-stone-400 text-sm">
-        Add stops with coordinates to see the map
+      <div className="h-80 bg-stone-100 rounded-xl flex items-center justify-center text-stone-400 text-sm text-center px-6">
+        Add the places you visit under each stop's days to see them on the map
       </div>
     )
   }
 
-  const polyline = stops.map(s => [s.lat, s.lng])
-  const allPoints = [...polyline, ...dayPoints.map(p => [p.lat, p.lng])]
-  const fmtDay = d => new Date(d + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
+  const allPoints = groups.flatMap(g => g.places.map(p => [p.lat, p.lng]))
 
   return (
     <div className="isolate rounded-xl overflow-hidden border border-stone-200 select-none" style={{ height }}>
@@ -97,39 +98,21 @@ export default function TripMap({ stops, dayPoints = [] }) {
           />
           <FitBounds points={allPoints} />
           <InvalidateOnResize height={height} />
-          {stops.length > 1 && <Polyline positions={polyline} pathOptions={{ color: '#1c1917', weight: 2, dashArray: '6 4' }} />}
-          {dayPoints.map(p => (
-            <CircleMarker key={p.key} center={[p.lat, p.lng]} radius={6} pathOptions={{ color: '#b91c1c', weight: 1.5, fillColor: '#f87171', fillOpacity: 0.9 }}>
+          {groups.map(g => g.places.length > 1 && (
+            <Polyline key={`line-${g.stop.id}`} positions={g.places.map(p => [p.lat, p.lng])}
+              pathOptions={{ color: colorOf(g.number), weight: 3, opacity: 0.8, dashArray: '6 5' }} />
+          ))}
+          {groups.flatMap(g => g.places.map((p, pi) => (
+            <Marker key={`${g.stop.id}-${pi}`} position={[p.lat, p.lng]} icon={NumberedIcon(g.number, colorOf(g.number))}>
               <Popup maxWidth={220}>
                 <div className="text-sm space-y-0.5">
-                  <p className="font-semibold">{p.name || `${p.lat.toFixed(4)}, ${p.lng.toFixed(4)}`}</p>
-                  <p className="text-stone-400 text-xs">{fmtDay(p.date)} · {p.destination}</p>
+                  <p className="font-semibold">{p.name || g.stop.destination}</p>
+                  <p className="text-stone-500 text-xs">Stop {g.number} · {g.stop.destination}</p>
+                  {p.date && <p className="text-stone-400 text-xs">{fmtDay(p.date)}</p>}
                 </div>
               </Popup>
-            </CircleMarker>
-          ))}
-          {stops.map((stop, i) => {
-            const activities = parseActivities(stop.activities)
-            return (
-              <Marker key={stop.id} position={[stop.lat, stop.lng]} icon={NumberedIcon(i + 1)}>
-                <Popup maxWidth={220}>
-                  <div className="text-sm space-y-1">
-                    <p className="font-semibold">{stop.destination}</p>
-                    {stop.start_date && (
-                      <p className="text-stone-400 text-xs">
-                        {new Date(stop.start_date + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
-                        {stop.end_date && stop.end_date !== stop.start_date && ` – ${new Date(stop.end_date + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`}
-                      </p>
-                    )}
-                    {activities && (
-                      <p className="text-stone-600 text-xs leading-relaxed whitespace-pre-line">{stripMd(activities)}</p>
-                    )}
-                    {stop.hotel && <p className="text-stone-500 text-xs">🏨 {stripMd(stop.hotel)}</p>}
-                  </div>
-                </Popup>
-              </Marker>
-            )
-          })}
+            </Marker>
+          )))}
         </MapContainer>
 
         {/* Drag-to-resize handle */}

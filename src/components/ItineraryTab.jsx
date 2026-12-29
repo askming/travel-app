@@ -5,7 +5,7 @@ import TripMap from './TripMap'
 import MarkdownEditor from './MarkdownEditor'
 import MarkdownContent from './MarkdownContent'
 import TripOverview from './TripOverview'
-import { parseDayLocations, serializeDayLocations, collectDayPoints, isValidLoc } from '../lib/dayLocations'
+import { parseDayLocations, serializeDayLocations, isValidLoc } from '../lib/dayLocations'
 
 const EMPTY_STOP = { start_date: '', end_date: '', destination: '', lat: '', lng: '', activities: '', hotel: '', transportation: '', food: '', notes: '' }
 
@@ -169,8 +169,6 @@ export default function ItineraryTab({ tripId, trip, onSaveOverview }) {
     }))
   }
   const inputCls = 'w-full px-3 py-2 rounded-lg border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-sky-300'
-  const mapStops = stops.filter(s => s.lat && s.lng)
-  const dayPoints = collectDayPoints(stops)
 
   return (
     <div>
@@ -190,7 +188,7 @@ export default function ItineraryTab({ tripId, trip, onSaveOverview }) {
       </div>
 
       {view === 'map' ? (
-        <TripMap stops={mapStops} dayPoints={dayPoints} />
+        <TripMap stops={stops} />
       ) : stops.length === 0 ? (
         <div className="text-center py-16 text-stone-400">
           <MapPin size={32} className="mx-auto mb-3 opacity-40" />
@@ -291,11 +289,7 @@ export default function ItineraryTab({ tripId, trip, onSaveOverview }) {
                 </div>
               </div>
               <input placeholder="Destination *" value={form.destination} onChange={e => set('destination', e.target.value)} required className={inputCls} />
-              <div className="flex gap-2">
-                <input placeholder="Latitude (e.g. 35.6762)" inputMode="decimal" value={form.lat ?? ''} onChange={e => set('lat', e.target.value)} className={inputCls + ' min-w-0'} />
-                <input placeholder="Longitude (e.g. 139.6503)" inputMode="decimal" value={form.lng ?? ''} onChange={e => set('lng', e.target.value)} className={inputCls + ' min-w-0'} />
-              </div>
-              <p className="text-xs text-stone-400 -mt-2">Tip: right-click on maps.google.com to copy coordinates. Paste "lat, lng" into a day location's Lat field to fill both. Locations without valid coordinates aren't saved.</p>
+              <p className="text-xs text-stone-400 -mt-2">Add the places you visit under each day below. Tip: right-click on maps.google.com to copy coordinates, then paste "lat, lng" into a location's Lat field to fill both. Locations without valid coordinates aren't saved.</p>
 
               {getDays(form.start_date, form.end_date).length > 0 && (
                 <div className="space-y-3">

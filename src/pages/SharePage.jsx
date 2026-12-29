@@ -8,7 +8,7 @@ import LabelChip from '../components/LabelChip'
 import MarkdownContent from '../components/MarkdownContent'
 import TripMap from '../components/TripMap'
 import { DayLocationChips } from '../components/ItineraryTab'
-import { parseDayLocations, collectDayPoints } from '../lib/dayLocations'
+import { parseDayLocations } from '../lib/dayLocations'
 
 // ── helpers (shared with ItineraryTab) ──────────────────────────────────────
 function getDays(start, end) {
@@ -44,8 +44,6 @@ function stripMarkdown(md) {
 // ── read-only itinerary ──────────────────────────────────────────────────────
 function ReadOnlyItinerary({ stops, trip }) {
   const [view, setView] = useState('timeline')
-  const mapStops = stops.filter(s => s.lat && s.lng)
-  const dayPoints = collectDayPoints(stops)
 
   if (stops.length === 0) return (
     <div>
@@ -63,7 +61,7 @@ function ReadOnlyItinerary({ stops, trip }) {
             className={`px-3 py-1 rounded-lg text-sm capitalize transition-colors ${view === v ? 'bg-sky-100 text-sky-800 font-medium' : 'text-stone-500 hover:bg-stone-100'}`}>{v}</button>
         ))}
       </div>
-      {view === 'map' ? <TripMap stops={mapStops} dayPoints={dayPoints} /> : (
+      {view === 'map' ? <TripMap stops={stops} /> : (
         <div className="relative">
           <div className="absolute left-3 sm:left-4 top-0 bottom-0 w-px bg-sky-100" />
           <div className="space-y-4">

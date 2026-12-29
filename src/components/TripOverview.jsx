@@ -1,11 +1,13 @@
 import { useState } from 'react'
-import { Compass, Plane, BedDouble, Pencil, Calendar, Plus } from 'lucide-react'
+import { Compass, Plane, BedDouble, Pencil, Calendar, Plus, MapPin } from 'lucide-react'
 import MarkdownEditor from './MarkdownEditor'
 import MarkdownContent from './MarkdownContent'
 import { formatTripDates } from '../lib/dates'
+import { parseLatLngPair } from '../lib/dayLocations'
 
 // Trip-level summary shown above the stops: dates, then destination, transportation and lodging.
-// Saves { start_date, end_date, overview: { destination, transportation, lodging } } on the trip.
+// Saves { start_date, end_date, lat, lng, overview: { destination, transportation, lodging } } on the trip;
+// lat/lng is the trip's single pin on the home-page map.
 // Older trips only had a short `trip.destination`; it is shown (and pre-filled) as the Destination.
 // Stored on the trip as `overview: { destination, transportation, lodging }` (markdown).
 const SECTIONS = [
@@ -16,7 +18,8 @@ const SECTIONS = [
 
 export default function TripOverview({ trip, onSave, readOnly = false }) {
   const overview = { ...trip.overview, destination: trip.overview?.destination || trip.destination || '' }
-  const hasContent = SECTIONS.some(s => overview[s.key]?.trim())
+  const hasPin = trip.lat != null && trip.lng != null
+  const hasContent = hasPin || SECTIONS.some(s => overview[s.key]?.trim())
   const dates = formatTripDates(trip.start_date, trip.end_date)
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState({})
@@ -25,7 +28,7 @@ export default function TripOverview({ trip, onSave, readOnly = false }) {
   if (readOnly && !hasContent && !dates) return null
 
   function start() {
-    setDraft({ ...Object.fromEntries(SECTIONS.map(s => [s.key, overview[s.key] || ''])), start_date: trip.start_date || '', end_date: trip.end_date || '' })
+    setDraft({ ...Object.fromEntries(SECTIONS.map(s => [s.key, overview[s.key] || ''])), start_date: trip.start_date || '', end_date: trip.end_date || '', lat: trip.lat ?? '', lng: trip.lng ?? '' })
     setEditing(true)
   }
 
@@ -33,9 +36,14 @@ export default function TripOverview({ trip, onSave, readOnly = false }) {
     e.preventDefault()
     setSaving(true)
     try {
+      const lat = parseFloat(draft.lat), lng = parseFloat(draft.lng)
+      const valid = Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180
+      if ((String(draft.lat).trim() || String(draft.lng).trim()) && !valid) throw new Error('Latitude/longitude are not valid numbers')
       await onSave({
         start_date: draft.start_date || null,
         end_date: draft.end_date || null,
+        lat: valid ? lat : null,
+        lng: valid ? lng : null,
         overview: Object.fromEntries(SECTIONS.map(s => [s.key, draft[s.key].trim()])),
       })
       setEditing(false)
@@ -67,6 +75,24 @@ export default function TripOverview({ trip, onSave, readOnly = false }) {
               <Icon size={13} className="text-sky-500" /> {label}
             </label>
             <MarkdownEditor value={draft[key]} onChange={v => setDraft(d => ({ ...d, [key]: v }))} placeholder={placeholder} height={110} />
+            {key === 'destination' && (
+              <div className="mt-2">
+                <label className="flex items-center gap-1.5 text-xs font-medium text-stone-500 uppercase tracking-wide mb-1">
+                  <MapPin size={13} className="text-sky-500" /> Map pin (home page)
+                </label>
+                <div className="flex gap-2">
+                  {[['lat', 'Latitude (e.g. 35.6762)'], ['lng', 'Longitude (e.g. 139.6503)']].map(([coord, ph]) => (
+                    <input key={coord} inputMode="decimal" placeholder={ph} value={draft[coord]}
+                      onChange={e => {
+                        const pair = parseLatLngPair(e.target.value)
+                        setDraft(d => (pair ? { ...d, lat: pair[0], lng: pair[1] } : { ...d, [coord]: e.target.value }))
+                      }}
+                      className="flex-1 min-w-0 px-3 py-2 rounded-lg border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-sky-300" />
+                  ))}
+                </div>
+                <p className="text-xs text-stone-400 mt-1">Right-click a spot on maps.google.com to copy its coordinates, then paste "lat, lng" into either box.</p>
+              </div>
+            )}
           </div>
         ))}
         <div className="flex gap-2 justify-end">
@@ -89,6 +115,7 @@ export default function TripOverview({ trip, onSave, readOnly = false }) {
               {dates.duration && <span className="text-stone-400">· {dates.duration} day{dates.duration !== 1 ? 's' : ''}</span>}
             </p>
           )}
+
         </div>
         {!readOnly && (hasContent || dates) && (
           <button onClick={start} title="Edit overview" className="p-2 sm:p-1.5 text-sky-600/70 hover:text-sky-700 rounded-lg hover:bg-white/70 shrink-0 opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity"><Pencil size={14} /></button>
@@ -97,12 +124,17 @@ export default function TripOverview({ trip, onSave, readOnly = false }) {
 
       {hasContent && (
         <div className="mt-4 pt-4 border-t border-sky-100 grid gap-4 sm:grid-cols-3 text-sm">
-          {SECTIONS.filter(s => overview[s.key]?.trim()).map(({ key, label, Icon }) => (
+          {SECTIONS.filter(s => overview[s.key]?.trim() || (s.key === 'destination' && hasPin)).map(({ key, label, Icon }) => (
             <div key={key} className="min-w-0">
               <p className="flex items-center gap-1.5 text-xs font-medium text-sky-800/70 uppercase tracking-wide mb-1">
                 <Icon size={13} className="text-sky-500" /> {label}
               </p>
-              <MarkdownContent source={overview[key]} />
+              {overview[key]?.trim() && <MarkdownContent source={overview[key]} />}
+              {key === 'destination' && hasPin && (
+                <p className="mt-1 flex items-center gap-1.5 text-xs text-stone-400" title="Pin on the home-page map">
+                  <MapPin size={12} className="text-sky-400" />{Number(trip.lat).toFixed(4)}, {Number(trip.lng).toFixed(4)}
+                </p>
+              )}
             </div>
           ))}
         </div>
