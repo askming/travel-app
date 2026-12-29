@@ -75,6 +75,10 @@ export default function ItineraryTab({ tripId, trip, onSaveOverview }) {
   const [dayActivities, setDayActivities] = useState({})
   const [dayLocations, setDayLocations] = useState({})
   const [view, setView] = useState('timeline')
+  // Hotel, transportation and notes are optional per stop: hidden unless added (or already filled in).
+  const [showHotel, setShowHotel] = useState(false)
+  const [showTransport, setShowTransport] = useState(false)
+  const [showNotes, setShowNotes] = useState(false)
 
   useEffect(() => { fetchStops() }, [tripId])
 
@@ -86,6 +90,9 @@ export default function ItineraryTab({ tripId, trip, onSaveOverview }) {
     setForm(EMPTY_STOP)
     setDayActivities({})
     setDayLocations({})
+    setShowHotel(false)
+    setShowTransport(false)
+    setShowNotes(false)
     setEditing(null)
     setShowForm(true)
   }
@@ -94,6 +101,9 @@ export default function ItineraryTab({ tripId, trip, onSaveOverview }) {
     setForm(stop)
     setDayActivities(parseActivities(stop.activities, stop.start_date))
     setDayLocations(parseDayLocations(stop.day_locations))
+    setShowHotel(!!stop.hotel?.trim())
+    setShowTransport(!!stop.transportation?.trim())
+    setShowNotes(!!stop.notes?.trim())
     setEditing(stop.id)
     setShowForm(true)
   }
@@ -309,18 +319,52 @@ export default function ItineraryTab({ tripId, trip, onSaveOverview }) {
                 </div>
               )}
 
-              <div>
-                <label className="text-xs font-medium text-stone-500">Hotel / accommodation</label>
-                <MarkdownEditor value={form.hotel ?? ''} onChange={v => set('hotel', v)} placeholder="e.g. [Park Hyatt Tokyo](https://...)" height={90} />
-              </div>
-              <div>
-                <label className="text-xs font-medium text-stone-500">Transportation</label>
-                <MarkdownEditor value={form.transportation ?? ''} onChange={v => set('transportation', v)} placeholder="e.g. Shinkansen Tokyo → Kyoto" height={90} />
-              </div>
-              <div>
-                <label className="text-xs font-medium text-stone-500">Notes</label>
-                <MarkdownEditor value={form.notes ?? ''} onChange={v => set('notes', v)} placeholder="Any other notes..." height={110} />
-              </div>
+              {showHotel && (
+                <div>
+                  <div className="flex items-center justify-between">
+                    <label className="text-xs font-medium text-stone-500">Hotel / lodging</label>
+                    <button type="button" onClick={() => { setShowHotel(false); set('hotel', '') }} className="flex items-center gap-0.5 text-xs text-stone-400 hover:text-red-500 py-1"><X size={12} /> Remove</button>
+                  </div>
+                  <MarkdownEditor value={form.hotel ?? ''} onChange={v => set('hotel', v)} placeholder="e.g. [Park Hyatt Tokyo](https://...)" height={90} />
+                </div>
+              )}
+              {showTransport && (
+                <div>
+                  <div className="flex items-center justify-between">
+                    <label className="text-xs font-medium text-stone-500">Transportation</label>
+                    <button type="button" onClick={() => { setShowTransport(false); set('transportation', '') }} className="flex items-center gap-0.5 text-xs text-stone-400 hover:text-red-500 py-1"><X size={12} /> Remove</button>
+                  </div>
+                  <MarkdownEditor value={form.transportation ?? ''} onChange={v => set('transportation', v)} placeholder="e.g. Shinkansen Tokyo → Kyoto" height={90} />
+                </div>
+              )}
+              {showNotes && (
+                <div>
+                  <div className="flex items-center justify-between">
+                    <label className="text-xs font-medium text-stone-500">Notes</label>
+                    <button type="button" onClick={() => { setShowNotes(false); set('notes', '') }} className="flex items-center gap-0.5 text-xs text-stone-400 hover:text-red-500 py-1"><X size={12} /> Remove</button>
+                  </div>
+                  <MarkdownEditor value={form.notes ?? ''} onChange={v => set('notes', v)} placeholder="Any other notes..." height={110} />
+                </div>
+              )}
+              {(!showHotel || !showTransport || !showNotes) && (
+                <div className="flex flex-wrap gap-2">
+                  {!showHotel && (
+                    <button type="button" onClick={() => setShowHotel(true)} className="flex items-center gap-1 text-xs text-sky-700 border border-dashed border-sky-300 hover:bg-sky-50 rounded-full px-3 py-1.5">
+                      <Plus size={12} /> Hotel / lodging
+                    </button>
+                  )}
+                  {!showTransport && (
+                    <button type="button" onClick={() => setShowTransport(true)} className="flex items-center gap-1 text-xs text-sky-700 border border-dashed border-sky-300 hover:bg-sky-50 rounded-full px-3 py-1.5">
+                      <Plus size={12} /> Transportation
+                    </button>
+                  )}
+                  {!showNotes && (
+                    <button type="button" onClick={() => setShowNotes(true)} className="flex items-center gap-1 text-xs text-sky-700 border border-dashed border-sky-300 hover:bg-sky-50 rounded-full px-3 py-1.5">
+                      <Plus size={12} /> Notes
+                    </button>
+                  )}
+                </div>
+              )}
 
               <div className="sticky bottom-0 -mx-4 sm:mx-0 px-4 sm:px-0 pt-3 pb-safe sm:pb-0 bg-white/95 backdrop-blur border-t border-stone-100 sm:border-0 flex gap-2">
                 <button type="button" onClick={() => setShowForm(false)} className="flex-1 py-2.5 sm:py-2 rounded-lg border border-stone-300 text-sm text-stone-600 hover:bg-stone-50">Cancel</button>
