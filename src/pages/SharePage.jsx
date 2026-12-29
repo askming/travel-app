@@ -87,6 +87,7 @@ function ReadOnlyItinerary({ stops, trip }) {
                       ) : <div><DayLocationChips locations={locs[days[0]]} />{stop.activities && <MarkdownContent source={Object.values(acts)[0]} />}</div>)}
                       {stop.hotel && <div><p className="text-xs font-medium text-stone-400 uppercase tracking-wide mb-0.5">Hotel</p><MarkdownContent source={stop.hotel} /></div>}
                       {stop.transportation && <div><p className="text-xs font-medium text-stone-400 uppercase tracking-wide mb-0.5">Transport</p><MarkdownContent source={stop.transportation} /></div>}
+                      {stop.food && <div><p className="text-xs font-medium text-stone-400 uppercase tracking-wide mb-0.5">Food</p><MarkdownContent source={stop.food} /></div>}
                       {stop.notes && <div><p className="text-xs font-medium text-stone-400 uppercase tracking-wide mb-0.5">Notes</p><MarkdownContent source={stop.notes} /></div>}
                     </div>
                   </div>

@@ -7,7 +7,7 @@ import MarkdownContent from './MarkdownContent'
 import TripOverview from './TripOverview'
 import { parseDayLocations, serializeDayLocations, collectDayPoints, isValidLoc } from '../lib/dayLocations'
 
-const EMPTY_STOP = { start_date: '', end_date: '', destination: '', lat: '', lng: '', activities: '', hotel: '', transportation: '', notes: '' }
+const EMPTY_STOP = { start_date: '', end_date: '', destination: '', lat: '', lng: '', activities: '', hotel: '', transportation: '', food: '', notes: '' }
 
 function getDays(start, end) {
   if (!start) return []
@@ -75,9 +75,10 @@ export default function ItineraryTab({ tripId, trip, onSaveOverview }) {
   const [dayActivities, setDayActivities] = useState({})
   const [dayLocations, setDayLocations] = useState({})
   const [view, setView] = useState('timeline')
-  // Hotel, transportation and notes are optional per stop: hidden unless added (or already filled in).
+  // Hotel, transportation, food and notes are optional per stop: hidden unless added (or already filled in).
   const [showHotel, setShowHotel] = useState(false)
   const [showTransport, setShowTransport] = useState(false)
+  const [showFood, setShowFood] = useState(false)
   const [showNotes, setShowNotes] = useState(false)
 
   useEffect(() => { fetchStops() }, [tripId])
@@ -92,6 +93,7 @@ export default function ItineraryTab({ tripId, trip, onSaveOverview }) {
     setDayLocations({})
     setShowHotel(false)
     setShowTransport(false)
+    setShowFood(false)
     setShowNotes(false)
     setEditing(null)
     setShowForm(true)
@@ -103,6 +105,7 @@ export default function ItineraryTab({ tripId, trip, onSaveOverview }) {
     setDayLocations(parseDayLocations(stop.day_locations))
     setShowHotel(!!stop.hotel?.trim())
     setShowTransport(!!stop.transportation?.trim())
+    setShowFood(!!stop.food?.trim())
     setShowNotes(!!stop.notes?.trim())
     setEditing(stop.id)
     setShowForm(true)
@@ -251,6 +254,12 @@ export default function ItineraryTab({ tripId, trip, onSaveOverview }) {
                           <MarkdownContent source={stop.transportation} />
                         </div>
                       )}
+                      {stop.food && (
+                        <div>
+                          <p className="text-xs font-medium text-stone-400 uppercase tracking-wide mb-0.5">Food</p>
+                          <MarkdownContent source={stop.food} />
+                        </div>
+                      )}
                       {stop.notes && (
                         <div>
                           <p className="text-xs font-medium text-stone-400 uppercase tracking-wide mb-0.5">Notes</p>
@@ -337,6 +346,15 @@ export default function ItineraryTab({ tripId, trip, onSaveOverview }) {
                   <MarkdownEditor value={form.transportation ?? ''} onChange={v => set('transportation', v)} placeholder="e.g. Shinkansen Tokyo → Kyoto" height={90} />
                 </div>
               )}
+              {showFood && (
+                <div>
+                  <div className="flex items-center justify-between">
+                    <label className="text-xs font-medium text-stone-500">Food</label>
+                    <button type="button" onClick={() => { setShowFood(false); set('food', '') }} className="flex items-center gap-0.5 text-xs text-stone-400 hover:text-red-500 py-1"><X size={12} /> Remove</button>
+                  </div>
+                  <MarkdownEditor value={form.food ?? ''} onChange={v => set('food', v)} placeholder="Restaurants, dishes to try… e.g. **Ichiran** ramen, Tsukiji outer market" height={90} />
+                </div>
+              )}
               {showNotes && (
                 <div>
                   <div className="flex items-center justify-between">
@@ -346,7 +364,7 @@ export default function ItineraryTab({ tripId, trip, onSaveOverview }) {
                   <MarkdownEditor value={form.notes ?? ''} onChange={v => set('notes', v)} placeholder="Any other notes..." height={110} />
                 </div>
               )}
-              {(!showHotel || !showTransport || !showNotes) && (
+              {(!showHotel || !showTransport || !showFood || !showNotes) && (
                 <div className="flex flex-wrap gap-2">
                   {!showHotel && (
                     <button type="button" onClick={() => setShowHotel(true)} className="flex items-center gap-1 text-xs text-sky-700 border border-dashed border-sky-300 hover:bg-sky-50 rounded-full px-3 py-1.5">
@@ -356,6 +374,11 @@ export default function ItineraryTab({ tripId, trip, onSaveOverview }) {
                   {!showTransport && (
                     <button type="button" onClick={() => setShowTransport(true)} className="flex items-center gap-1 text-xs text-sky-700 border border-dashed border-sky-300 hover:bg-sky-50 rounded-full px-3 py-1.5">
                       <Plus size={12} /> Transportation
+                    </button>
+                  )}
+                  {!showFood && (
+                    <button type="button" onClick={() => setShowFood(true)} className="flex items-center gap-1 text-xs text-sky-700 border border-dashed border-sky-300 hover:bg-sky-50 rounded-full px-3 py-1.5">
+                      <Plus size={12} /> Food
                     </button>
                   )}
                   {!showNotes && (
