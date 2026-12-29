@@ -152,7 +152,7 @@ export default function TripPage() {
 
       <main className="max-w-4xl mx-auto px-3 sm:px-6 py-4 sm:py-6">
         {tab === 'itinerary'
-          ? <ItineraryTab tripId={trip.id} />
+          ? <ItineraryTab tripId={trip.id} trip={trip} onSaveOverview={async overview => setTrip(await updateTrip(trip.id, { overview }))} />
           : <DiaryTab tripId={trip.id} tripSlug={trip.slug} />
         }
       </main>

@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom'
 import { getShare, listComments, addComment, deleteComment as apiDeleteComment } from '../lib/api'
 import { MapPin, Calendar, ArrowRight, Send, Trash2 } from 'lucide-react'
 import TripWatermark from '../components/TripWatermark'
+import TripOverview from '../components/TripOverview'
 import LabelChip from '../components/LabelChip'
 import MarkdownContent from '../components/MarkdownContent'
 import TripMap from '../components/TripMap'
@@ -41,15 +42,21 @@ function stripMarkdown(md) {
 }
 
 // ── read-only itinerary ──────────────────────────────────────────────────────
-function ReadOnlyItinerary({ stops }) {
+function ReadOnlyItinerary({ stops, trip }) {
   const [view, setView] = useState('timeline')
   const mapStops = stops.filter(s => s.lat && s.lng)
   const dayPoints = collectDayPoints(stops)
 
-  if (stops.length === 0) return <p className="text-center text-stone-400 py-12">No itinerary added yet.</p>
+  if (stops.length === 0) return (
+    <div>
+      <TripOverview trip={trip} readOnly />
+      <p className="text-center text-stone-400 py-12">No stops added yet.</p>
+    </div>
+  )
 
   return (
     <div>
+      <TripOverview trip={trip} readOnly />
       <div className="flex gap-1 mb-4">
         {['timeline', 'map'].map(v => (
           <button key={v} onClick={() => setView(v)}
@@ -302,7 +309,7 @@ export default function SharePage() {
 
       <main className="max-w-4xl mx-auto px-3 sm:px-6 py-4 sm:py-6">
         {tab === 'itinerary'
-          ? <ReadOnlyItinerary stops={stops} />
+          ? <ReadOnlyItinerary stops={stops} trip={trip} />
           : <ReadOnlyDiary entries={entries} slug={slug} />
         }
         <Comments slug={slug} isOwner={isOwner} />

@@ -4,6 +4,7 @@ import { Plus, MapPin, Pencil, Trash2, X } from 'lucide-react'
 import TripMap from './TripMap'
 import MarkdownEditor from './MarkdownEditor'
 import MarkdownContent from './MarkdownContent'
+import TripOverview from './TripOverview'
 import { parseDayLocations, serializeDayLocations, collectDayPoints, isValidLoc } from '../lib/dayLocations'
 
 const EMPTY_STOP = { start_date: '', end_date: '', destination: '', lat: '', lng: '', activities: '', hotel: '', transportation: '', notes: '' }
@@ -66,7 +67,7 @@ function dayLabel(dateStr, index) {
   return `Day ${index + 1} — ${new Date(dateStr + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}`
 }
 
-export default function ItineraryTab({ tripId }) {
+export default function ItineraryTab({ tripId, trip, onSaveOverview }) {
   const [stops, setStops] = useState([])
   const [showForm, setShowForm] = useState(false)
   const [editing, setEditing] = useState(null)
@@ -160,8 +161,10 @@ export default function ItineraryTab({ tripId }) {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-4">
-        <div className="flex gap-1">
+      {trip && <TripOverview trip={trip} onSave={onSaveOverview} />}
+      <div className="flex items-center justify-between gap-2 mb-4">
+        <div className="flex items-center gap-1">
+          <h3 className="font-semibold text-stone-800 mr-2">Stops</h3>
           {['timeline', 'map'].map(v => (
             <button key={v} onClick={() => setView(v)}
               className={`px-3 py-1 rounded-lg text-sm capitalize transition-colors ${view === v ? 'bg-sky-100 text-sky-800 font-medium' : 'text-stone-500 hover:bg-stone-100'}`}
