@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { getShare, listComments, addComment, deleteComment as apiDeleteComment } from '../lib/api'
-import { MapPin, Calendar, ArrowRight, Send, Trash2 } from 'lucide-react'
+import { MapPin, ArrowRight, Send, Trash2 } from 'lucide-react'
 import TripWatermark from '../components/TripWatermark'
 import TripOverview from '../components/TripOverview'
 import LabelChip from '../components/LabelChip'
@@ -270,40 +270,25 @@ export default function SharePage() {
 
   if (!trip) return null  // shouldn't reach here given loading/notFound guards above
 
-  const fmt = d => new Date(d + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
-  const duration = trip.start_date && trip.end_date
-    ? Math.round((new Date(trip.end_date + 'T00:00:00') - new Date(trip.start_date + 'T00:00:00')) / 86400000) + 1
-    : null
-
   return (
     <div className="min-h-screen bg-stone-50">
-      <header className="relative overflow-hidden bg-white border-b border-stone-200 px-4 sm:px-6 py-4 sm:py-5">
+      <header className="relative overflow-hidden bg-white border-b border-stone-200 px-4 sm:px-6 pt-4 sm:pt-5">
         {/* Trip landmark in the blank centre-right of the top bar */}
         <div className="absolute top-0 right-[2%] sm:right-[10%] h-full max-h-[190px] w-[80%] sm:w-[60%] pointer-events-none">
           <TripWatermark watermark={trip.watermark} header />
         </div>
         <div className="relative max-w-4xl mx-auto">
           <p className="text-xs text-stone-400 mb-3">Ming's Travel Log</p>
-          <div className="flex items-start gap-3">
+          <div className="flex items-center gap-3">
             <span className="text-3xl sm:text-4xl leading-none">{trip.cover_emoji}</span>
-            <div className="min-w-0">
-              <h1 className="text-xl sm:text-2xl font-semibold text-stone-800 break-words">{trip.title}</h1>
-              {trip.destination && <p className="flex items-center gap-1 text-stone-500 text-sm mt-0.5"><MapPin size={13} className="text-sky-500" />{trip.destination}</p>}
-              {trip.start_date && (
-                <p className="flex flex-wrap items-center gap-1.5 text-xs text-stone-400 mt-0.5">
-                  <Calendar size={12} className="text-sky-500" />
-                  {fmt(trip.start_date)}{trip.end_date && ` – ${fmt(trip.end_date)}`}
-                  {duration && <span>· {duration} days</span>}
-                </p>
-              )}
-            </div>
+            <h1 className="min-w-0 text-xl sm:text-2xl font-semibold text-stone-800 break-words">{trip.title}</h1>
           </div>
-          <div className="flex gap-1 mt-4">
+          <nav className="flex gap-6 mt-4">
             {['itinerary', 'diary'].map(t => (
               <button key={t} onClick={() => setTab(t)}
-                className={`flex-1 sm:flex-none px-4 py-2 sm:py-1.5 rounded-lg text-sm font-medium capitalize transition-colors ${tab === t ? 'bg-sky-600 text-white' : 'text-stone-500 hover:text-sky-700 hover:bg-sky-50'}`}>{t}</button>
+                className={`flex-1 sm:flex-none pb-2.5 pt-1 border-b-2 text-sm font-medium capitalize transition-colors ${tab === t ? 'border-sky-500 text-sky-700' : 'border-transparent text-stone-500 hover:text-sky-700 hover:border-sky-200'}`}>{t}</button>
             ))}
-          </div>
+          </nav>
         </div>
       </header>
 

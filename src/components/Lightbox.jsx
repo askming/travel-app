@@ -31,7 +31,7 @@ export default function Lightbox({ photos, startIndex, onClose }) {
     const t = e.changedTouches[0]
     const dx = t.clientX - touch.current.x, dy = t.clientY - touch.current.y
     touch.current = null
-    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) { dx < 0 ? next() : prev() }
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) { if (dx < 0) next(); else prev() }
     else if (dy > 80 && Math.abs(dy) > Math.abs(dx)) onClose()
   }
 

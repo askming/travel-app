@@ -165,7 +165,7 @@ export default function DiaryTab({ tripId, tripSlug }) {
   return (
     <div>
       <div className="flex justify-end mb-4">
-        <button onClick={openNew} className="flex items-center gap-1.5 bg-sky-600 text-white px-3 py-2 sm:py-1.5 rounded-lg text-sm hover:bg-sky-700">
+        <button onClick={openNew} className="flex items-center gap-1.5 text-sky-700 bg-sky-50 hover:bg-sky-100 font-medium px-3 py-2 sm:py-1.5 rounded-lg text-sm transition-colors">
           <Plus size={14} /> Add entry
         </button>
       </div>
