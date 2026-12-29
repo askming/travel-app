@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
-import { supabase } from '../lib/supabase'
-import { Plus, MapPin, Pencil, Trash2 } from 'lucide-react'
+import { listStops, saveStop as apiSaveStop, deleteStop as apiDeleteStop } from '../lib/api'
+import { Plus, MapPin, Pencil, Trash2, X } from 'lucide-react'
 import TripMap from './TripMap'
 import MarkdownEditor from './MarkdownEditor'
 import MarkdownContent from './MarkdownContent'
+import { parseDayLocations, serializeDayLocations, collectDayPoints, isValidLoc } from '../lib/dayLocations'
 
 const EMPTY_STOP = { start_date: '', end_date: '', destination: '', lat: '', lng: '', activities: '', hotel: '', transportation: '', notes: '' }
 
@@ -47,6 +48,20 @@ function formatDateRange(start, end) {
   return `${fmt(start)} – ${fmt(end)}`
 }
 
+export function DayLocationChips({ locations }) {
+  const locs = (locations || []).filter(isValidLoc)
+  if (!locs.length) return null
+  return (
+    <div className="flex flex-wrap gap-1 mb-1">
+      {locs.map((l, i) => (
+        <span key={i} className="inline-flex items-center gap-0.5 text-xs text-stone-600 bg-stone-100 rounded-full px-2 py-0.5">
+          <MapPin size={10} className="text-red-500" />{l.name || `${Number(l.lat).toFixed(3)}, ${Number(l.lng).toFixed(3)}`}
+        </span>
+      ))}
+    </div>
+  )
+}
+
 function dayLabel(dateStr, index) {
   return `Day ${index + 1} — ${new Date(dateStr + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}`
 }
@@ -57,18 +72,19 @@ export default function ItineraryTab({ tripId }) {
   const [editing, setEditing] = useState(null)
   const [form, setForm] = useState(EMPTY_STOP)
   const [dayActivities, setDayActivities] = useState({})
+  const [dayLocations, setDayLocations] = useState({})
   const [view, setView] = useState('timeline')
 
   useEffect(() => { fetchStops() }, [tripId])
 
   async function fetchStops() {
-    const { data } = await supabase.from('stops').select('*').eq('trip_id', tripId).order('start_date')
-    setStops(data || [])
+    setStops(await listStops(tripId))
   }
 
   function openNew() {
     setForm(EMPTY_STOP)
     setDayActivities({})
+    setDayLocations({})
     setEditing(null)
     setShowForm(true)
   }
@@ -76,6 +92,7 @@ export default function ItineraryTab({ tripId }) {
   function openEdit(stop) {
     setForm(stop)
     setDayActivities(parseActivities(stop.activities, stop.start_date))
+    setDayLocations(parseDayLocations(stop.day_locations))
     setEditing(stop.id)
     setShowForm(true)
   }
@@ -89,18 +106,20 @@ export default function ItineraryTab({ tripId }) {
 
   async function saveStop(e) {
     e.preventDefault()
+    const { id: _id, created_at: _c, ...fields } = form
     const payload = {
-      ...form,
+      ...fields,
       trip_id: tripId,
       lat: form.lat ? parseFloat(form.lat) : null,
       lng: form.lng ? parseFloat(form.lng) : null,
       end_date: form.end_date || null,
       activities: serializeActivities(dayActivities),
+      day_locations: serializeDayLocations(dayLocations, getDays(form.start_date, form.end_date)),
     }
-    if (editing) {
-      await supabase.from('stops').update(payload).eq('id', editing)
-    } else {
-      await supabase.from('stops').insert(payload)
+    try {
+      await apiSaveStop(editing, payload)
+    } catch (err) {
+      return alert(`Couldn't save stop: ${err.message}`)
     }
     setShowForm(false)
     fetchStops()
@@ -108,13 +127,36 @@ export default function ItineraryTab({ tripId }) {
 
   async function deleteStop(id) {
     if (!confirm('Delete this stop?')) return
-    await supabase.from('stops').delete().eq('id', id)
+    try {
+      await apiDeleteStop(id)
+    } catch (err) {
+      alert(`Couldn't delete stop: ${err.message}`)
+    }
     fetchStops()
   }
 
   const set = (k, v) => setForm(prev => ({ ...prev, [k]: v }))
+
+  function addLoc(d) {
+    setDayLocations(prev => ({ ...prev, [d]: [...(prev[d] || []), { name: '', lat: '', lng: '' }] }))
+  }
+  function removeLoc(d, i) {
+    setDayLocations(prev => ({ ...prev, [d]: (prev[d] || []).filter((_, j) => j !== i) }))
+  }
+  function updateLoc(d, i, key, value) {
+    setDayLocations(prev => ({
+      ...prev,
+      [d]: (prev[d] || []).map((l, j) => {
+        if (j !== i) return l
+        // Accept a pasted "lat, lng" pair (Google Maps copy format) in either coordinate field
+        const pair = (key === 'lat' || key === 'lng') && value.match(/^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/)
+        return pair ? { ...l, lat: pair[1], lng: pair[2] } : { ...l, [key]: value }
+      }),
+    }))
+  }
   const inputCls = 'w-full px-3 py-2 rounded-lg border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-stone-400'
   const mapStops = stops.filter(s => s.lat && s.lng)
+  const dayPoints = collectDayPoints(stops)
 
   return (
     <div>
@@ -132,7 +174,7 @@ export default function ItineraryTab({ tripId }) {
       </div>
 
       {view === 'map' ? (
-        <TripMap stops={mapStops} />
+        <TripMap stops={mapStops} dayPoints={dayPoints} />
       ) : stops.length === 0 ? (
         <div className="text-center py-16 text-stone-400">
           <MapPin size={32} className="mx-auto mb-3 opacity-40" />
@@ -145,6 +187,7 @@ export default function ItineraryTab({ tripId }) {
             {stops.map((stop, i) => {
               const days = getDays(stop.start_date, stop.end_date)
               const acts = parseActivities(stop.activities, stop.start_date)
+              const locs = parseDayLocations(stop.day_locations)
               const multiDay = days.length > 1
               return (
                 <div key={stop.id} className="relative pl-12">
@@ -165,18 +208,22 @@ export default function ItineraryTab({ tripId }) {
                       </div>
                     </div>
                     <div className="mt-3 space-y-3 text-sm">
-                      {stop.activities && (
+                      {(stop.activities || Object.keys(locs).length > 0) && (
                         multiDay ? (
                           <div className="space-y-3">
-                            {days.map((d, di) => acts[d]?.trim() ? (
+                            {days.map((d, di) => (acts[d]?.trim() || locs[d]?.length) ? (
                               <div key={d}>
                                 <p className="text-xs font-semibold text-stone-500 mb-1">{dayLabel(d, di)}</p>
-                                <MarkdownContent source={acts[d]} />
+                                <DayLocationChips locations={locs[d]} />
+                                {acts[d]?.trim() && <MarkdownContent source={acts[d]} />}
                               </div>
                             ) : null)}
                           </div>
                         ) : (
-                          <MarkdownContent source={Object.values(acts)[0]} />
+                          <div>
+                            <DayLocationChips locations={locs[days[0]]} />
+                            {stop.activities && <MarkdownContent source={Object.values(acts)[0]} />}
+                          </div>
                         )
                       )}
                       {stop.hotel && (
@@ -207,8 +254,8 @@ export default function ItineraryTab({ tripId }) {
       )}
 
       {showForm && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center p-4 z-50 overflow-y-auto">
-          <div className="bg-white rounded-2xl shadow-lg p-6 w-full max-w-2xl my-4">
+        <div className="fixed inset-0 bg-black/40 flex items-start justify-center p-4 z-50 overflow-y-auto">
+          <div className="bg-white rounded-2xl shadow-lg p-6 w-full max-w-2xl my-auto">
             <h2 className="text-lg font-semibold text-stone-800 mb-4">{editing ? 'Edit stop' : 'Add stop'}</h2>
             <form onSubmit={saveStop} className="space-y-4">
               <div className="flex gap-2">
@@ -226,7 +273,7 @@ export default function ItineraryTab({ tripId }) {
                 <input placeholder="Latitude (e.g. 35.6762)" value={form.lat ?? ''} onChange={e => set('lat', e.target.value)} className={inputCls} />
                 <input placeholder="Longitude (e.g. 139.6503)" value={form.lng ?? ''} onChange={e => set('lng', e.target.value)} className={inputCls} />
               </div>
-              <p className="text-xs text-stone-400 -mt-2">Tip: right-click on maps.google.com to copy coordinates</p>
+              <p className="text-xs text-stone-400 -mt-2">Tip: right-click on maps.google.com to copy coordinates. Paste "lat, lng" into a day location's Lat field to fill both. Locations without valid coordinates aren't saved.</p>
 
               {getDays(form.start_date, form.end_date).length > 0 && (
                 <div className="space-y-3">
@@ -240,6 +287,20 @@ export default function ItineraryTab({ tripId }) {
                         placeholder="- Visit Senso-ji Temple&#10;- Tsukiji fish market"
                         height={120}
                       />
+                      <div className="mt-2 space-y-1.5">
+                        {(dayLocations[d] || []).map((loc, li) => (
+                          <div key={li} className="flex gap-1.5 items-center">
+                            <MapPin size={14} className="text-red-500 shrink-0" />
+                            <input placeholder="Place name" value={loc.name} onChange={e => updateLoc(d, li, 'name', e.target.value)} className={inputCls + ' flex-[2]'} />
+                            <input placeholder="Lat" value={loc.lat} onChange={e => updateLoc(d, li, 'lat', e.target.value)} className={inputCls + ' flex-1 ' + (loc.lat !== '' && !isValidLoc(loc) ? 'border-red-300' : '')} />
+                            <input placeholder="Lng" value={loc.lng} onChange={e => updateLoc(d, li, 'lng', e.target.value)} className={inputCls + ' flex-1 ' + (loc.lng !== '' && !isValidLoc(loc) ? 'border-red-300' : '')} />
+                            <button type="button" onClick={() => removeLoc(d, li)} className="p-1.5 text-stone-400 hover:text-red-500 rounded-lg hover:bg-stone-100 shrink-0"><X size={14} /></button>
+                          </div>
+                        ))}
+                        <button type="button" onClick={() => addLoc(d)} className="flex items-center gap-1 text-xs text-stone-500 hover:text-stone-800">
+                          <Plus size={12} /> Add location
+                        </button>
+                      </div>
                     </div>
                   ))}
                 </div>

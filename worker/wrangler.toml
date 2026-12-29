@@ -1,0 +1,20 @@
+name = "travel-app-api"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+preview_urls = false
+
+# Photos bucket (private; served only through signed URLs from this Worker)
+[[r2_buckets]]
+binding = "PHOTOS"
+bucket_name = "travel-app-photos"
+
+[vars]
+GITHUB_REPO = "askming/travel-app-data"
+GITHUB_BRANCH = "main"
+ALLOWED_ORIGINS = "https://askming.github.io,http://localhost:5173"
+
+# Secrets (set with `npx wrangler secret put <NAME>`, never committed):
+#   GITHUB_TOKEN    fine-grained token: travel-app-data only, Contents read/write
+#   OWNER_PASSWORD  your login password
+#   SESSION_SECRET  long random string; changing it signs you out everywhere and invalidates photo links

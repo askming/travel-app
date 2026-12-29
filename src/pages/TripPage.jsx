@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import { supabase } from '../lib/supabase'
-import { toSlug } from '../lib/slug'
+import { getTripBySlug, updateTrip } from '../lib/api'
 import { ArrowLeft, Pencil, Check, X, Calendar, Globe, Lock, Copy, CheckCheck } from 'lucide-react'
 import ItineraryTab from '../components/ItineraryTab'
 import DiaryTab from '../components/DiaryTab'
@@ -24,8 +23,7 @@ export default function TripPage() {
   const [copied, setCopied] = useState(false)
 
   useEffect(() => {
-    supabase.from('trips').select('*').eq('slug', slug).single()
-      .then(({ data }) => setTrip(data))
+    getTripBySlug(slug).then(setTrip)
   }, [slug])
 
   function startEdit() {
@@ -35,18 +33,22 @@ export default function TripPage() {
 
   async function saveEdit(e) {
     e.preventDefault()
-    const newSlug = toSlug(editForm.title)
-    const { data } = await supabase.from('trips').update({ ...editForm, slug: newSlug }).eq('id', trip.id).select().single()
-    if (data) {
+    try {
+      const data = await updateTrip(trip.id, editForm)
       setTrip(data)
       setEditing(false)
-      if (newSlug !== slug) navigate(`/trips/${newSlug}`, { replace: true })
+      if (data.slug !== slug) navigate(`/trips/${data.slug}`, { replace: true })
+    } catch (err) {
+      alert(`Couldn't save trip: ${err.message}`)
     }
   }
 
   async function togglePublic() {
-    const { data } = await supabase.from('trips').update({ is_public: !trip.is_public }).eq('id', trip.id).select().single()
-    if (data) setTrip(data)
+    try {
+      setTrip(await updateTrip(trip.id, { is_public: !trip.is_public }))
+    } catch (err) {
+      alert(`Couldn't change sharing: ${err.message}`)
+    }
   }
 
   function copyShareLink() {

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import { supabase } from '../lib/supabase'
+import { getEntry, deletePhoto as apiDeletePhoto } from '../lib/api'
 import { ArrowLeft, Trash2 } from 'lucide-react'
 import MarkdownContent from '../components/MarkdownContent'
 import Lightbox from '../components/Lightbox'
@@ -26,14 +26,16 @@ export default function DiaryEntryPage() {
   const [lightboxIndex, setLightboxIndex] = useState(null)
 
   useEffect(() => {
-    supabase.from('diary_entries').select('*, diary_photos(*)').eq('id', entryId).single()
-      .then(({ data }) => setEntry(data))
+    getEntry(entryId).then(setEntry)
   }, [entryId])
 
   async function deletePhoto(photo) {
     if (!confirm('Remove this photo?')) return
-    await supabase.storage.from('diary-photos').remove([photo.path])
-    await supabase.from('diary_photos').delete().eq('id', photo.id)
+    try {
+      await apiDeletePhoto(photo)
+    } catch (err) {
+      return alert(`Couldn't remove photo: ${err.message}`)
+    }
     setEntry(e => ({ ...e, diary_photos: e.diary_photos.filter(p => p.id !== photo.id) }))
     if (lightboxIndex !== null) setLightboxIndex(null)
   }

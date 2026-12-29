@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import { supabase } from '../lib/supabase'
+import { getShare, listComments, addComment, deleteComment as apiDeleteComment } from '../lib/api'
 import { MapPin, Calendar, ArrowRight, Send, Trash2 } from 'lucide-react'
 import LabelChip from '../components/LabelChip'
 import MarkdownContent from '../components/MarkdownContent'
 import TripMap from '../components/TripMap'
+import { DayLocationChips } from '../components/ItineraryTab'
+import { parseDayLocations, collectDayPoints } from '../lib/dayLocations'
 
 // ── helpers (shared with ItineraryTab) ──────────────────────────────────────
 function getDays(start, end) {
@@ -41,6 +43,7 @@ function stripMarkdown(md) {
 function ReadOnlyItinerary({ stops }) {
   const [view, setView] = useState('timeline')
   const mapStops = stops.filter(s => s.lat && s.lng)
+  const dayPoints = collectDayPoints(stops)
 
   if (stops.length === 0) return <p className="text-center text-stone-400 py-12">No itinerary added yet.</p>
 
@@ -52,13 +55,14 @@ function ReadOnlyItinerary({ stops }) {
             className={`px-3 py-1 rounded-lg text-sm capitalize transition-colors ${view === v ? 'bg-stone-200 text-stone-800 font-medium' : 'text-stone-500 hover:bg-stone-100'}`}>{v}</button>
         ))}
       </div>
-      {view === 'map' ? <TripMap stops={mapStops} /> : (
+      {view === 'map' ? <TripMap stops={mapStops} dayPoints={dayPoints} /> : (
         <div className="relative">
           <div className="absolute left-4 top-0 bottom-0 w-px bg-stone-200" />
           <div className="space-y-4">
             {stops.map((stop, i) => {
               const days = getDays(stop.start_date, stop.end_date)
               const acts = parseActivities(stop.activities, stop.start_date)
+              const locs = parseDayLocations(stop.day_locations)
               return (
                 <div key={stop.id} className="relative pl-12">
                   <div className="absolute left-2 top-4 w-5 h-5 rounded-full bg-stone-800 text-white text-xs flex items-center justify-center font-medium">{i + 1}</div>
@@ -66,13 +70,13 @@ function ReadOnlyItinerary({ stops }) {
                     <p className="text-xs text-stone-400 font-medium">{formatDateRange(stop.start_date, stop.end_date)}</p>
                     <h3 className="font-semibold text-stone-800 mt-0.5 flex items-center gap-1"><MapPin size={14} className="text-stone-400 shrink-0" />{stop.destination}</h3>
                     <div className="mt-2 space-y-2 text-sm">
-                      {stop.activities && (days.length > 1 ? (
+                      {(stop.activities || Object.keys(locs).length > 0) && (days.length > 1 ? (
                         <div className="space-y-2">
-                          {days.map((d, di) => acts[d]?.trim() ? (
-                            <div key={d}><p className="text-xs font-semibold text-stone-500 mb-1">{dayLabel(d, di)}</p><MarkdownContent source={acts[d]} /></div>
+                          {days.map((d, di) => (acts[d]?.trim() || locs[d]?.length) ? (
+                            <div key={d}><p className="text-xs font-semibold text-stone-500 mb-1">{dayLabel(d, di)}</p><DayLocationChips locations={locs[d]} />{acts[d]?.trim() && <MarkdownContent source={acts[d]} />}</div>
                           ) : null)}
                         </div>
-                      ) : <MarkdownContent source={Object.values(acts)[0]} />)}
+                      ) : <div><DayLocationChips locations={locs[days[0]]} />{stop.activities && <MarkdownContent source={Object.values(acts)[0]} />}</div>)}
                       {stop.hotel && <div><p className="text-xs font-medium text-stone-400 uppercase tracking-wide mb-0.5">Hotel</p><MarkdownContent source={stop.hotel} /></div>}
                       {stop.transportation && <div><p className="text-xs font-medium text-stone-400 uppercase tracking-wide mb-0.5">Transport</p><MarkdownContent source={stop.transportation} /></div>}
                       {stop.notes && <div><p className="text-xs font-medium text-stone-400 uppercase tracking-wide mb-0.5">Notes</p><MarkdownContent source={stop.notes} /></div>}
@@ -136,30 +140,37 @@ function ReadOnlyDiary({ entries, slug }) {
 }
 
 // ── comments ─────────────────────────────────────────────────────────────────
-function Comments({ tripId, isOwner }) {
+function Comments({ slug, isOwner }) {
   const [comments, setComments] = useState([])
-  const [form, setForm] = useState({ author_name: '', author_email: '', body: '' })
+  const [form, setForm] = useState({ author_name: '', author_email: '', body: '', website: '' })
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
 
-  useEffect(() => { fetchComments() }, [tripId])
+  useEffect(() => { fetchComments() }, [slug])
 
   async function fetchComments() {
-    const { data } = await supabase.from('comments').select('*').eq('trip_id', tripId).order('created_at')
-    setComments(data || [])
+    try { setComments(await listComments(slug)) } catch { setComments([]) }
   }
 
   async function submitComment(e) {
     e.preventDefault()
     setSubmitting(true); setError('')
-    const { error } = await supabase.from('comments').insert({ ...form, trip_id: tripId })
-    if (error) { setError(error.message) }
-    else { setForm({ author_name: '', author_email: '', body: '' }); fetchComments() }
+    try {
+      await addComment(slug, form)
+      setForm({ author_name: '', author_email: '', body: '', website: '' })
+      fetchComments()
+    } catch (err) {
+      setError(err.message)
+    }
     setSubmitting(false)
   }
 
   async function deleteComment(id) {
-    await supabase.from('comments').delete().eq('id', id)
+    try {
+      await apiDeleteComment(id)
+    } catch (err) {
+      return alert(`Couldn't delete comment: ${err.message}`)
+    }
     setComments(prev => prev.filter(c => c.id !== id))
   }
 
@@ -196,6 +207,8 @@ function Comments({ tripId, isOwner }) {
           <input placeholder="Your name *" value={form.author_name} onChange={e => setForm(f => ({ ...f, author_name: e.target.value }))} required className={inputCls} />
           <input placeholder="Email (optional)" value={form.author_email} onChange={e => setForm(f => ({ ...f, author_email: e.target.value }))} className={inputCls} />
         </div>
+        {/* Honeypot: hidden from people, filled in by spam bots */}
+        <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" value={form.website} onChange={e => setForm(f => ({ ...f, website: e.target.value }))} className="hidden" />
         <textarea placeholder="Write a comment…" value={form.body} onChange={e => setForm(f => ({ ...f, body: e.target.value }))} required rows={3} className={inputCls + ' resize-none'} />
         {error && <p className="text-xs text-red-500">{error}</p>}
         <div className="flex justify-end">
@@ -215,23 +228,21 @@ export default function SharePage() {
   const [stops, setStops] = useState([])
   const [entries, setEntries] = useState([])
   const [tab, setTab] = useState(() => new URLSearchParams(window.location.search).get('tab') || 'itinerary')
-  const [userId, setUserId] = useState(null)
+  const [isOwner, setIsOwner] = useState(false)
   const [loading, setLoading] = useState(true)
   const [notFound, setNotFound] = useState(false)
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => setUserId(data.user?.id || null))
-    supabase.from('trips').select('*').eq('slug', slug).eq('is_public', true).single()
-      .then(({ data }) => {
-        if (!data) { setNotFound(true); setLoading(false); return }
-        setTrip(data)
-        setLoading(false)
-        // fetch sub-data using the UUID
-        supabase.from('stops').select('*').eq('trip_id', data.id).order('start_date')
-          .then(({ data: s }) => setStops(s || []))
-        supabase.from('diary_entries').select('*, diary_photos(*)').eq('trip_id', data.id).order('date')
-          .then(({ data: e }) => setEntries(e || []))
+    getShare(slug)
+      .then(d => {
+        if (!d) { setNotFound(true); return }
+        setTrip(d.trip)
+        setStops(d.stops)
+        setEntries(d.entries)
+        setIsOwner(d.is_owner)
       })
+      .catch(() => setNotFound(true))
+      .finally(() => setLoading(false))
   }, [slug])
 
   if (loading) return (
@@ -251,7 +262,6 @@ export default function SharePage() {
 
   if (!trip) return null  // shouldn't reach here given loading/notFound guards above
 
-  const isOwner = userId === trip.user_id
   const fmt = d => new Date(d + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
   const duration = trip.start_date && trip.end_date
     ? Math.round((new Date(trip.end_date + 'T00:00:00') - new Date(trip.start_date + 'T00:00:00')) / 86400000) + 1
@@ -290,7 +300,7 @@ export default function SharePage() {
           ? <ReadOnlyItinerary stops={stops} />
           : <ReadOnlyDiary entries={entries} slug={slug} />
         }
-        <Comments tripId={trip.id} isOwner={isOwner} />
+        <Comments slug={slug} isOwner={isOwner} />
       </main>
     </div>
   )

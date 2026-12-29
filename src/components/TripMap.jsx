@@ -1,4 +1,4 @@
-import { MapContainer, TileLayer, Marker, Popup, Polyline, useMap } from 'react-leaflet'
+import { MapContainer, TileLayer, Marker, Popup, Polyline, CircleMarker, useMap } from 'react-leaflet'
 import L from 'leaflet'
 import { useEffect, useState } from 'react'
 
@@ -16,14 +16,14 @@ function NumberedIcon(number) {
   })
 }
 
-function FitBounds({ stops }) {
+function FitBounds({ points }) {
   const map = useMap()
+  const key = points.map(p => p.join(',')).join(';')
   useEffect(() => {
-    if (stops.length > 0) {
-      const bounds = L.latLngBounds(stops.map(s => [s.lat, s.lng]))
-      map.fitBounds(bounds, { padding: [40, 40] })
+    if (points.length > 0) {
+      map.fitBounds(L.latLngBounds(points), { padding: [40, 40], maxZoom: 14 })
     }
-  }, [stops])
+  }, [key])
   return null
 }
 
@@ -56,7 +56,7 @@ function stripMd(text) {
     .trim()
 }
 
-export default function TripMap({ stops }) {
+export default function TripMap({ stops, dayPoints = [] }) {
   const [height, setHeight] = useState(384)
 
   function startResize(e) {
@@ -72,7 +72,7 @@ export default function TripMap({ stops }) {
     document.addEventListener('mouseup', onUp)
   }
 
-  if (stops.length === 0) {
+  if (stops.length === 0 && dayPoints.length === 0) {
     return (
       <div className="h-80 bg-stone-100 rounded-xl flex items-center justify-center text-stone-400 text-sm">
         Add stops with coordinates to see the map
@@ -81,18 +81,30 @@ export default function TripMap({ stops }) {
   }
 
   const polyline = stops.map(s => [s.lat, s.lng])
+  const allPoints = [...polyline, ...dayPoints.map(p => [p.lat, p.lng])]
+  const fmtDay = d => new Date(d + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
 
   return (
     <div className="rounded-xl overflow-hidden border border-stone-200 select-none" style={{ height }}>
       <div className="h-full relative">
-        <MapContainer center={[stops[0].lat, stops[0].lng]} zoom={5} className="h-full w-full">
+        <MapContainer center={allPoints[0]} zoom={5} className="h-full w-full">
           <TileLayer
             attribution='© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
           />
-          <FitBounds stops={stops} />
+          <FitBounds points={allPoints} />
           <InvalidateOnResize height={height} />
           {stops.length > 1 && <Polyline positions={polyline} pathOptions={{ color: '#1c1917', weight: 2, dashArray: '6 4' }} />}
+          {dayPoints.map(p => (
+            <CircleMarker key={p.key} center={[p.lat, p.lng]} radius={6} pathOptions={{ color: '#b91c1c', weight: 1.5, fillColor: '#f87171', fillOpacity: 0.9 }}>
+              <Popup maxWidth={220}>
+                <div className="text-sm space-y-0.5">
+                  <p className="font-semibold">{p.name || `${p.lat.toFixed(4)}, ${p.lng.toFixed(4)}`}</p>
+                  <p className="text-stone-400 text-xs">{fmtDay(p.date)} · {p.destination}</p>
+                </div>
+              </Popup>
+            </CircleMarker>
+          ))}
           {stops.map((stop, i) => {
             const activities = parseActivities(stop.activities)
             return (

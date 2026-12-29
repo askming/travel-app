@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { supabase } from '../lib/supabase'
-import { toSlug } from '../lib/slug'
+import { listTrips, listMappedStops, createTrip as apiCreateTrip, updateTrip, deleteTrip as apiDeleteTrip, logout } from '../lib/api'
 import { Plus, LogOut, MapPin, Calendar, Pencil, Trash2, Map } from 'lucide-react'
 import EmojiPicker from '../components/EmojiPicker'
 import WorldMap from '../components/WorldMap'
@@ -62,30 +61,26 @@ export default function TripsPage() {
 
   useEffect(() => {
     fetchTrips()
-    supabase.from('stops').select('destination, lat, lng, trips(title, cover_emoji)')
-      .not('lat', 'is', null).not('lng', 'is', null)
-      .then(({ data }) => setMapStops(data || []))
   }, [])
 
   async function fetchTrips() {
-    const { data } = await supabase.from('trips').select('*').order('start_date', { ascending: false })
-    setTrips(data || [])
+    try {
+      setTrips(await listTrips())
+      setMapStops(await listMappedStops())
+    } catch (err) {
+      alert(`Couldn't load trips: ${err.message}`)
+    }
     setLoading(false)
   }
 
   async function createTrip(e) {
     e.preventDefault()
-    const { data: { user } } = await supabase.auth.getUser()
-    const slug = toSlug(form.title)
-    const { data, error } = await supabase.from('trips').insert({ ...form, user_id: user.id, slug }).select().single()
-    if (!error) {
+    try {
+      const trip = await apiCreateTrip(form)
       setShowForm(false)
-      navigate(`/trips/${data.slug}`)
-    } else if (error.code === '23505') {
-      // slug conflict — append timestamp suffix
-      const uniqueSlug = `${slug}-${Date.now().toString(36)}`
-      const { data: d2 } = await supabase.from('trips').insert({ ...form, user_id: user.id, slug: uniqueSlug }).select().single()
-      if (d2) { setShowForm(false); navigate(`/trips/${d2.slug}`) }
+      navigate(`/trips/${trip.slug}`)
+    } catch (err) {
+      alert(`Couldn't create trip: ${err.message}`)
     }
   }
 
@@ -97,8 +92,11 @@ export default function TripsPage() {
 
   async function saveEdit(e) {
     e.preventDefault()
-    const newSlug = toSlug(form.title)
-    await supabase.from('trips').update({ ...form, slug: newSlug }).eq('id', editingTrip.id)
+    try {
+      await updateTrip(editingTrip.id, form)
+    } catch (err) {
+      return alert(`Couldn't save trip: ${err.message}`)
+    }
     setEditingTrip(null)
     fetchTrips()
   }
@@ -106,9 +104,11 @@ export default function TripsPage() {
   async function deleteTrip(e, trip) {
     e.stopPropagation()
     if (!confirm(`Delete "${trip.title}" and all its stops, diary entries, and photos? This cannot be undone.`)) return
-    const { data: photos } = await supabase.from('diary_photos').select('path, diary_entries!inner(trip_id)').eq('diary_entries.trip_id', trip.id)
-    if (photos?.length) await supabase.storage.from('diary-photos').remove(photos.map(p => p.path))
-    await supabase.from('trips').delete().eq('id', trip.id)
+    try {
+      await apiDeleteTrip(trip.id)
+    } catch (err) {
+      alert(`Couldn't delete trip: ${err.message}`)
+    }
     fetchTrips()
   }
 
@@ -121,7 +121,7 @@ export default function TripsPage() {
             className="flex items-center gap-2 bg-stone-800 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-stone-700 transition-colors">
             <Plus size={16} /> New trip
           </button>
-          <button onClick={() => supabase.auth.signOut()} className="p-2 text-stone-400 hover:text-stone-600">
+          <button onClick={logout} className="p-2 text-stone-400 hover:text-stone-600">
             <LogOut size={18} />
           </button>
         </div>

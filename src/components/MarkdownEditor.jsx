@@ -20,15 +20,16 @@ const PREVIEW_OPTIONS = {
 
 export default function MarkdownEditor({ value, onChange, placeholder, height = 140 }) {
   return (
-    <div data-color-mode="light" className="rounded-lg overflow-hidden">
+    // Native corner handle (resize: vertical) sizes the wrapper; the editor fills it.
+    <div data-color-mode="light" className="rounded-lg overflow-hidden" style={{ height, minHeight: 80, resize: 'vertical' }}>
       <MDEditor
         value={value || ''}
         onChange={v => onChange(v ?? '')}
         preview="edit"
         commands={TOOLBAR}
         extraCommands={[commands.fullscreen]}
-        visibleDragbar
-        height={height}
+        visibleDragbar={false}
+        height="100%"
         textareaProps={{ placeholder }}
         previewOptions={PREVIEW_OPTIONS}
         style={{ '--md-editor-box-shadow': 'none' }}

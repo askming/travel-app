@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import { supabase } from '../lib/supabase'
+import { getShare } from '../lib/api'
 import { ArrowLeft } from 'lucide-react'
 import MarkdownContent from '../components/MarkdownContent'
 import Lightbox from '../components/Lightbox'
@@ -26,9 +26,9 @@ export default function ShareEntryPage() {
   const [lightboxIndex, setLightboxIndex] = useState(null)
 
   useEffect(() => {
-    supabase.from('diary_entries').select('*, diary_photos(*)').eq('id', entryId).single()
-      .then(({ data }) => setEntry(data))
-  }, [entryId])
+    // Entries are only reachable through a shared (public) trip.
+    getShare(slug).then(d => setEntry(d?.entries.find(e => e.id === entryId) || null))
+  }, [slug, entryId])
 
   if (!entry) return null
   const photos = entry.diary_photos || []

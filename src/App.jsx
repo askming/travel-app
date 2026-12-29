@@ -1,6 +1,6 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { useEffect, useState } from 'react'
-import { supabase } from './lib/supabase'
+import { isLoggedIn, onAuthChange, verifySession } from './lib/api'
 import LoginPage from './pages/LoginPage'
 import TripsPage from './pages/TripsPage'
 import TripPage from './pages/TripPage'
@@ -9,15 +9,12 @@ import SharePage from './pages/SharePage'
 import ShareEntryPage from './pages/ShareEntryPage'
 
 export default function App() {
-  const [session, setSession] = useState(undefined)
+  const [session, setSession] = useState(isLoggedIn())
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => setSession(data.session))
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_, s) => setSession(s))
-    return () => subscription.unsubscribe()
+    verifySession()
+    return onAuthChange(setSession)
   }, [])
-
-  if (session === undefined) return null
 
   return (
     <BrowserRouter basename={import.meta.env.BASE_URL}>

@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { supabase } from '../lib/supabase'
+import { listEntries, saveEntry as apiSaveEntry, deleteEntry as apiDeleteEntry, addPhotos, deletePhoto } from '../lib/api'
 import { Plus, Trash2, Image, Pencil, ArrowRight, X } from 'lucide-react'
 import MarkdownEditor from './MarkdownEditor'
 import LabelChip from './LabelChip'
@@ -86,9 +86,7 @@ export default function DiaryTab({ tripId, tripSlug }) {
   useEffect(() => { fetchEntries() }, [tripId])
 
   async function fetchEntries() {
-    const { data } = await supabase.from('diary_entries').select('*, diary_photos(*)')
-      .eq('trip_id', tripId).order('date')
-    setEntries(data || [])
+    setEntries(await listEntries(tripId))
   }
 
   function openNew() {
@@ -110,8 +108,11 @@ export default function DiaryTab({ tripId, tripSlug }) {
   }
 
   async function removeExistingPhoto(photo) {
-    await supabase.storage.from('diary-photos').remove([photo.path])
-    await supabase.from('diary_photos').delete().eq('id', photo.id)
+    try {
+      await deletePhoto(photo)
+    } catch (err) {
+      return setUploadError(`Couldn't remove photo: ${err.message}`)
+    }
     setExistingPhotos(prev => prev.filter(p => p.id !== photo.id))
     setEntries(prev => prev.map(e => e.id === editing
       ? { ...e, diary_photos: e.diary_photos.filter(p => p.id !== photo.id) } : e
@@ -126,27 +127,19 @@ export default function DiaryTab({ tripId, tripSlug }) {
   async function saveEntry(e) {
     e.preventDefault()
     setUploading(true); setUploadError('')
-    const { data: { user } } = await supabase.auth.getUser()
-
     let entryId = editing
-    if (editing) {
-      await supabase.from('diary_entries').update({ ...form, trip_id: tripId }).eq('id', editing)
-    } else {
-      const { data, error: entryError } = await supabase.from('diary_entries')
-        .insert({ ...form, trip_id: tripId, user_id: user.id }).select().single()
-      if (entryError) { setUploadError(`Failed to save entry: ${entryError.message}`); setUploading(false); return }
-      entryId = data.id
+    try {
+      const saved = await apiSaveEntry(editing, { ...form, trip_id: tripId })
+      entryId = saved.id
+    } catch (err) {
+      setUploadError(`Failed to save entry: ${err.message}`); setUploading(false); return
     }
 
-    const errors = []
-    for (const file of files) {
-      const path = `${user.id}/${entryId}/${Date.now()}_${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`
-      const { error } = await supabase.storage.from('diary-photos').upload(path, file)
-      if (error) { errors.push(`${file.name}: ${error.message}`) }
-      else {
-        const { data: { publicUrl } } = supabase.storage.from('diary-photos').getPublicUrl(path)
-        await supabase.from('diary_photos').insert({ entry_id: entryId, url: publicUrl, path })
-      }
+    let errors = []
+    try {
+      errors = await addPhotos(entryId, files)
+    } catch (err) {
+      errors = [err.message]
     }
 
     setUploading(false)
@@ -156,11 +149,11 @@ export default function DiaryTab({ tripId, tripSlug }) {
 
   async function deleteEntry(entry) {
     if (!confirm('Delete this diary entry and its photos?')) return
-    for (const photo of entry.diary_photos || []) {
-      await supabase.storage.from('diary-photos').remove([photo.path])
-      await supabase.from('diary_photos').delete().eq('id', photo.id)
+    try {
+      await apiDeleteEntry(entry)
+    } catch (err) {
+      alert(`Couldn't delete entry: ${err.message}`)
     }
-    await supabase.from('diary_entries').delete().eq('id', entry.id)
     fetchEntries()
   }
 
@@ -204,8 +197,8 @@ export default function DiaryTab({ tripId, tripSlug }) {
       )}
 
       {showForm && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center p-4 z-50 overflow-y-auto">
-          <div className="bg-white rounded-2xl shadow-lg p-6 w-full max-w-2xl my-4">
+        <div className="fixed inset-0 bg-black/40 flex items-start justify-center p-4 z-50 overflow-y-auto">
+          <div className="bg-white rounded-2xl shadow-lg p-6 w-full max-w-2xl my-auto">
             <h2 className="text-lg font-semibold text-stone-800 mb-4">{editing ? 'Edit entry' : 'New diary entry'}</h2>
             <form onSubmit={saveEntry} className="space-y-4">
               <input type="date" value={form.date} onChange={e => setForm(f => ({ ...f, date: e.target.value }))} required className={inputCls} />
