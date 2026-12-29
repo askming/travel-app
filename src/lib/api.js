@@ -149,6 +149,25 @@ export async function listMappedStops() {
     .map(s => ({ destination: s.destination, lat: s.lat, lng: s.lng, trips: { title: trips.get(s.trip_id)?.title, cover_emoji: trips.get(s.trip_id)?.cover_emoji } }))
 }
 
+// Coordinates per trip (stop pins + per-day locations), for guessing watermark regions.
+export async function tripPoints() {
+  const db = await loadDb()
+  const byTrip = {}
+  for (const s of db.stops) {
+    const pts = (byTrip[s.trip_id] ||= [])
+    if (s.lat != null && s.lng != null) pts.push([Number(s.lat), Number(s.lng)])
+    for (const locs of Object.values(s.day_locations || {})) for (const l of locs) pts.push([Number(l.lat), Number(l.lng)])
+  }
+  return byTrip
+}
+
+// Set watermarks for several trips in one commit: { [tripId]: watermark | null }
+export function saveWatermarks(byTripId) {
+  return mutate('Add trip watermarks', db => {
+    for (const t of db.trips) if (t.id in byTripId) t.watermark = byTripId[t.id]
+  })
+}
+
 // stops
 export async function listStops(tripId) {
   const db = await loadDb()

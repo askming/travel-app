@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { listTrips, listMappedStops, createTrip as apiCreateTrip, updateTrip, deleteTrip as apiDeleteTrip, logout } from '../lib/api'
+import { listTrips, listMappedStops, createTrip as apiCreateTrip, updateTrip, deleteTrip as apiDeleteTrip, logout, tripPoints, saveWatermarks } from '../lib/api'
+import { loadRegions, guessRegions, buildWatermark } from '../lib/watermark'
+import { guessLandmark } from '../lib/landmarks'
+import TripWatermark from '../components/TripWatermark'
+import BackgroundPicker from '../components/BackgroundPicker'
 import RotatingGlobe from '../components/RotatingGlobe'
 import { Plus, LogOut, MapPin, Calendar, Pencil, Trash2, Map } from 'lucide-react'
 import EmojiPicker from '../components/EmojiPicker'
@@ -14,10 +18,32 @@ function tripDuration(start, end) {
   return `${days} day${days !== 1 ? 's' : ''}`
 }
 
+// Turn a background choice into the stored watermark.
+// choice: 'auto' | null | { kind: 'landmark', id } | { kind: 'map', regions }
+async function makeWatermark(choice, trip, points = []) {
+  if (choice === null) return null
+  if (choice?.kind === 'landmark') return { kind: 'landmark', id: choice.id }
+  if (choice === 'auto') {
+    const id = guessLandmark(trip)
+    if (id) return { kind: 'landmark', id }
+  }
+  const all = await loadRegions()
+  const labels = choice?.kind === 'map' ? choice.regions : guessRegions(all, trip, points)
+  const wm = buildWatermark(all, labels)
+  return wm ? { kind: 'map', ...wm } : null
+}
+
+// The picker's view of a stored watermark.
+function choiceOf(watermark) {
+  if (!watermark) return null
+  if (watermark.kind === 'landmark') return { kind: 'landmark', id: watermark.id }
+  return { kind: 'map', regions: watermark.regions || [] }
+}
+
 function TripFormModal({ title, form, setForm, onSubmit, onClose, submitLabel }) {
   return (
-    <div className="fixed inset-0 bg-black/40 flex items-center justify-center p-4 z-50">
-      <div className="bg-white rounded-2xl shadow-lg p-6 w-full max-w-md">
+    <div className="fixed inset-0 bg-black/40 flex items-start justify-center p-4 z-50 overflow-y-auto">
+      <div className="bg-white rounded-2xl shadow-lg p-6 w-full max-w-lg my-auto">
         <h2 className="text-lg font-semibold text-stone-800 mb-4">{title}</h2>
         <form onSubmit={onSubmit} className="space-y-3">
           <div>
@@ -28,6 +54,12 @@ function TripFormModal({ title, form, setForm, onSubmit, onClose, submitLabel })
           </div>
           <input placeholder="Trip title *" value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} required className={inputCls} />
           <input placeholder="Destination" value={form.destination} onChange={e => setForm(f => ({ ...f, destination: e.target.value }))} className={inputCls} />
+          <div>
+            <label className="text-xs font-medium text-stone-500 uppercase tracking-wide">Card background</label>
+            <div className="mt-1">
+              <BackgroundPicker value={form.bg} onChange={bg => setForm(f => ({ ...f, bg }))} allowAuto={form.bg === 'auto' || !form.id} />
+            </div>
+          </div>
           <div className="flex gap-2">
             <div className="flex-1">
               <label className="text-xs text-stone-500">Start date</label>
@@ -48,7 +80,7 @@ function TripFormModal({ title, form, setForm, onSubmit, onClose, submitLabel })
   )
 }
 
-const EMPTY_FORM = { title: '', destination: '', start_date: '', end_date: '', cover_emoji: '✈️' }
+const EMPTY_FORM = { title: '', destination: '', start_date: '', end_date: '', cover_emoji: '✈️', bg: 'auto' }
 
 export default function TripsPage() {
   const [trips, setTrips] = useState([])
@@ -66,18 +98,38 @@ export default function TripsPage() {
 
   async function fetchTrips() {
     try {
-      setTrips(await listTrips())
+      const list = await listTrips()
+      setTrips(list)
       setMapStops(await listMappedStops())
+      fillMissingWatermarks(list)
     } catch (err) {
       alert(`Couldn't load trips: ${err.message}`)
     }
     setLoading(false)
   }
 
+  // One-time: trips without a watermark (or with the old map-only format) get one guessed,
+  // all saved in a single commit. Trips with no match are stored as null so they aren't guessed again.
+  async function fillMissingWatermarks(list) {
+    const missing = list.filter(t => !('watermark' in t) || (t.watermark && !t.watermark.kind))
+    if (!missing.length) return
+    try {
+      const points = await tripPoints()
+      const updates = {}
+      for (const t of missing) updates[t.id] = await makeWatermark('auto', t, points[t.id] || [])
+      await saveWatermarks(updates)
+      setTrips(prev => prev.map(t => (t.id in updates ? { ...t, watermark: updates[t.id] } : t)))
+    } catch (err) {
+      console.warn('Watermark fill failed', err)
+    }
+  }
+
   async function createTrip(e) {
     e.preventDefault()
     try {
-      const trip = await apiCreateTrip(form)
+      const { bg, ...fields } = form
+      const watermark = await makeWatermark(bg, fields)
+      const trip = await apiCreateTrip({ ...fields, watermark })
       setShowForm(false)
       navigate(`/trips/${trip.slug}`)
     } catch (err) {
@@ -88,13 +140,17 @@ export default function TripsPage() {
   function openEdit(e, trip) {
     e.stopPropagation()
     setEditingTrip(trip)
-    setForm({ title: trip.title, destination: trip.destination || '', start_date: trip.start_date || '', end_date: trip.end_date || '', cover_emoji: trip.cover_emoji })
+    setForm({ title: trip.title, destination: trip.destination || '', start_date: trip.start_date || '', end_date: trip.end_date || '', cover_emoji: trip.cover_emoji, id: trip.id, bg: choiceOf(trip.watermark) })
   }
 
   async function saveEdit(e) {
     e.preventDefault()
     try {
-      await updateTrip(editingTrip.id, form)
+      const { bg, id: _id, ...fields } = form
+      if (JSON.stringify(bg) !== JSON.stringify(choiceOf(editingTrip.watermark))) {
+        fields.watermark = await makeWatermark(bg, fields)
+      }
+      await updateTrip(editingTrip.id, fields)
     } catch (err) {
       return alert(`Couldn't save trip: ${err.message}`)
     }
@@ -177,8 +233,9 @@ export default function TripsPage() {
               return (
                 <div key={trip.id} className="relative group">
                   <button onClick={() => navigate(tripUrl)}
-                    className="w-full bg-white border border-stone-200 rounded-xl p-5 text-left hover:border-stone-400 hover:shadow-sm transition-all">
-                    <div className="flex items-start gap-4">
+                    className="relative overflow-hidden w-full bg-white border border-stone-200 rounded-xl p-5 text-left hover:border-stone-400 hover:shadow-sm transition-all">
+                    <TripWatermark watermark={trip.watermark} />
+                    <div className="relative flex items-start gap-4">
                       <span className="text-3xl">{trip.cover_emoji}</span>
                       <div className="flex-1 min-w-0 pr-8">
                         <h2 className="font-semibold text-stone-800 truncate">{trip.title}</h2>
