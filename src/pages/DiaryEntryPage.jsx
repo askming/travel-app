@@ -46,18 +46,18 @@ export default function DiaryEntryPage() {
 
   return (
     <div className="min-h-screen bg-stone-50">
-      <header className="bg-white border-b border-stone-200 px-6 py-4 flex items-center gap-3">
+      <header className="bg-white border-b border-stone-200 px-4 sm:px-6 py-3 sm:py-4 flex items-center gap-3">
         <RotatingGlobe size={30} />
-        <button onClick={() => navigate(`/trips/${slug}?tab=diary`)} className="flex items-center gap-2 text-stone-500 hover:text-stone-800 text-sm">
+        <button onClick={() => navigate(`/trips/${slug}?tab=diary`)} className="flex items-center gap-2 text-stone-500 hover:text-sky-700 text-sm">
           <ArrowLeft size={16} /> Back to diary
         </button>
       </header>
-      <main className="max-w-2xl mx-auto px-6 py-8 space-y-6">
+      <main className="max-w-2xl mx-auto px-4 sm:px-6 py-5 sm:py-8 space-y-5 sm:space-y-6">
         <div>
           <p className="text-sm text-stone-400 font-medium">
             {entry.date ? new Date(entry.date + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }) : ''}
           </p>
-          {entry.title && <h1 className="text-2xl font-semibold text-stone-800 mt-1">{entry.title}</h1>}
+          {entry.title && <h1 className="text-xl sm:text-2xl font-semibold text-stone-800 mt-1 break-words">{entry.title}</h1>}
           {entry.labels?.length > 0 && (
             <div className="flex flex-wrap gap-1.5 mt-2">
               {entry.labels.map(l => <LabelChip key={l} label={l} />)}

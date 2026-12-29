@@ -50,7 +50,7 @@ export default function EmojiPicker({ value, onChange }) {
       </button>
 
       {open && (
-        <div className="absolute left-0 top-full mt-1 z-50 bg-white border border-stone-200 rounded-2xl shadow-lg w-72">
+        <div className="absolute left-0 top-full mt-1 z-50 bg-white border border-stone-200 rounded-2xl shadow-lg w-72 max-w-[calc(100vw-2rem)]">
           {/* Current selection + controls */}
           <div className="flex items-center gap-2 px-3 py-2 border-b border-stone-100">
             <span className="text-2xl leading-none flex-1 min-w-0 break-all">{value || <span className="text-stone-300 text-sm">click to add…</span>}</span>
@@ -68,7 +68,7 @@ export default function EmojiPicker({ value, onChange }) {
           <div className="flex border-b border-stone-100 px-2 pt-2 gap-1">
             {['travel', 'flags'].map(t => (
               <button key={t} type="button" onClick={() => setTab(t)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium capitalize mb-1 transition-colors ${tab === t ? 'bg-stone-800 text-white' : 'text-stone-500 hover:bg-stone-100'}`}>
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium capitalize mb-1 transition-colors ${tab === t ? 'bg-sky-600 text-white' : 'text-stone-500 hover:bg-stone-100'}`}>
                 {t}
               </button>
             ))}

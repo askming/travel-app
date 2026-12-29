@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { getShare, listComments, addComment, deleteComment as apiDeleteComment } from '../lib/api'
 import { MapPin, Calendar, ArrowRight, Send, Trash2 } from 'lucide-react'
-import RotatingGlobe from '../components/RotatingGlobe'
+import TripWatermark from '../components/TripWatermark'
 import LabelChip from '../components/LabelChip'
 import MarkdownContent from '../components/MarkdownContent'
 import TripMap from '../components/TripMap'
@@ -53,23 +53,23 @@ function ReadOnlyItinerary({ stops }) {
       <div className="flex gap-1 mb-4">
         {['timeline', 'map'].map(v => (
           <button key={v} onClick={() => setView(v)}
-            className={`px-3 py-1 rounded-lg text-sm capitalize transition-colors ${view === v ? 'bg-stone-200 text-stone-800 font-medium' : 'text-stone-500 hover:bg-stone-100'}`}>{v}</button>
+            className={`px-3 py-1 rounded-lg text-sm capitalize transition-colors ${view === v ? 'bg-sky-100 text-sky-800 font-medium' : 'text-stone-500 hover:bg-stone-100'}`}>{v}</button>
         ))}
       </div>
       {view === 'map' ? <TripMap stops={mapStops} dayPoints={dayPoints} /> : (
         <div className="relative">
-          <div className="absolute left-4 top-0 bottom-0 w-px bg-stone-200" />
+          <div className="absolute left-3 sm:left-4 top-0 bottom-0 w-px bg-sky-100" />
           <div className="space-y-4">
             {stops.map((stop, i) => {
               const days = getDays(stop.start_date, stop.end_date)
               const acts = parseActivities(stop.activities, stop.start_date)
               const locs = parseDayLocations(stop.day_locations)
               return (
-                <div key={stop.id} className="relative pl-12">
-                  <div className="absolute left-2 top-4 w-5 h-5 rounded-full bg-stone-800 text-white text-xs flex items-center justify-center font-medium">{i + 1}</div>
-                  <div className="bg-white border border-stone-200 rounded-xl p-4">
+                <div key={stop.id} className="relative pl-9 sm:pl-12">
+                  <div className="absolute left-0.5 sm:left-2 top-4 w-5 h-5 rounded-full bg-sky-600 text-white text-xs flex items-center justify-center font-medium">{i + 1}</div>
+                  <div className="bg-white border border-stone-200 rounded-xl p-3 sm:p-4">
                     <p className="text-xs text-stone-400 font-medium">{formatDateRange(stop.start_date, stop.end_date)}</p>
-                    <h3 className="font-semibold text-stone-800 mt-0.5 flex items-center gap-1"><MapPin size={14} className="text-stone-400 shrink-0" />{stop.destination}</h3>
+                    <h3 className="font-semibold text-stone-800 mt-0.5 flex items-center gap-1"><MapPin size={14} className="text-sky-500 shrink-0" />{stop.destination}</h3>
                     <div className="mt-2 space-y-2 text-sm">
                       {(stop.activities || Object.keys(locs).length > 0) && (days.length > 1 ? (
                         <div className="space-y-2">
@@ -105,10 +105,10 @@ function ReadOnlyDiary({ entries, slug }) {
         const entryUrl = `/share/${slug}/diary/${entry.id}`
         return (
           <div key={entry.id} className="bg-white border border-stone-200 rounded-xl overflow-hidden">
-            <div className="p-5">
-              <div className="flex items-stretch gap-4">
+            <div className="p-4 sm:p-5">
+              <div className="flex items-stretch gap-3 sm:gap-4">
                 {hero && (
-                  <button onClick={() => navigate(entryUrl)} className="shrink-0 w-[120px] rounded-lg overflow-hidden border border-stone-200">
+                  <button onClick={() => navigate(entryUrl)} className="shrink-0 w-[84px] sm:w-[120px] rounded-lg overflow-hidden border border-stone-200">
                     <img src={hero.url} alt="" className="w-full h-full object-cover hover:scale-105 transition-transform duration-300" />
                   </button>
                 )}
@@ -116,7 +116,7 @@ function ReadOnlyDiary({ entries, slug }) {
                   <p className="text-xs text-stone-400 font-medium">
                     {entry.date ? new Date(entry.date + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }) : ''}
                   </p>
-                  {entry.title && <button onClick={() => navigate(entryUrl)} className="font-semibold text-stone-800 mt-0.5 hover:text-stone-500 transition-colors text-left block">{entry.title}</button>}
+                  {entry.title && <button onClick={() => navigate(entryUrl)} className="font-semibold text-stone-800 mt-0.5 hover:text-sky-700 transition-colors text-left block">{entry.title}</button>}
                   {plain && <p className="text-sm text-stone-600 leading-relaxed line-clamp-4 mt-1">{plain}</p>}
                   {entry.labels?.length > 0 && (
                     <div className="flex flex-wrap gap-1 mt-2">
@@ -125,7 +125,7 @@ function ReadOnlyDiary({ entries, slug }) {
                   )}
                   {(plain.length > 280 || (entry.diary_photos?.length || 0) > 0) && (
                     <div className="flex justify-end mt-2">
-                      <button onClick={() => navigate(entryUrl)} className="flex items-center gap-1 text-xs text-stone-400 hover:text-stone-700 font-medium">
+                      <button onClick={() => navigate(entryUrl)} className="flex items-center gap-1 text-xs text-sky-600 hover:text-sky-800 font-medium py-1">
                         Read more <ArrowRight size={13} />
                       </button>
                     </div>
@@ -175,10 +175,10 @@ function Comments({ slug, isOwner }) {
     setComments(prev => prev.filter(c => c.id !== id))
   }
 
-  const inputCls = 'w-full px-3 py-2 rounded-lg border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-stone-400'
+  const inputCls = 'w-full px-3 py-2 rounded-lg border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-sky-300'
 
   return (
-    <div className="mt-10 border-t border-stone-200 pt-8">
+    <div className="mt-8 sm:mt-10 border-t border-stone-200 pt-6 sm:pt-8">
       <h2 className="text-lg font-semibold text-stone-800 mb-6">Comments {comments.length > 0 && <span className="text-stone-400 font-normal text-base">({comments.length})</span>}</h2>
 
       {comments.length === 0 && <p className="text-stone-400 text-sm mb-6">No comments yet. Be the first to leave one!</p>}
@@ -192,7 +192,7 @@ function Comments({ slug, isOwner }) {
                 <span className="text-stone-400 text-xs ml-2">{new Date(c.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</span>
               </div>
               {isOwner && (
-                <button onClick={() => deleteComment(c.id)} className="p-1 text-stone-300 hover:text-red-500 rounded opacity-0 group-hover:opacity-100 transition-opacity">
+                <button onClick={() => deleteComment(c.id)} className="p-2 sm:p-1 text-stone-400 hover:text-red-500 rounded opacity-0 group-hover:opacity-100 transition-opacity">
                   <Trash2 size={13} />
                 </button>
               )}
@@ -202,9 +202,9 @@ function Comments({ slug, isOwner }) {
         ))}
       </div>
 
-      <form onSubmit={submitComment} className="bg-white border border-stone-200 rounded-xl p-5 space-y-3">
+      <form onSubmit={submitComment} className="bg-white border border-stone-200 rounded-xl p-4 sm:p-5 space-y-3">
         <h3 className="text-sm font-semibold text-stone-700">Leave a comment</h3>
-        <div className="flex gap-3">
+        <div className="flex flex-col sm:flex-row gap-3">
           <input placeholder="Your name *" value={form.author_name} onChange={e => setForm(f => ({ ...f, author_name: e.target.value }))} required className={inputCls} />
           <input placeholder="Email (optional)" value={form.author_email} onChange={e => setForm(f => ({ ...f, author_email: e.target.value }))} className={inputCls} />
         </div>
@@ -213,7 +213,7 @@ function Comments({ slug, isOwner }) {
         <textarea placeholder="Write a comment…" value={form.body} onChange={e => setForm(f => ({ ...f, body: e.target.value }))} required rows={3} className={inputCls + ' resize-none'} />
         {error && <p className="text-xs text-red-500">{error}</p>}
         <div className="flex justify-end">
-          <button type="submit" disabled={submitting} className="flex items-center gap-2 bg-stone-800 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-stone-700 disabled:opacity-50">
+          <button type="submit" disabled={submitting} className="w-full sm:w-auto justify-center flex items-center gap-2 bg-sky-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-sky-700 disabled:opacity-50">
             <Send size={14} /> {submitting ? 'Posting…' : 'Post comment'}
           </button>
         </div>
@@ -270,20 +270,21 @@ export default function SharePage() {
 
   return (
     <div className="min-h-screen bg-stone-50">
-      <header className="bg-white border-b border-stone-200 px-6 py-5">
-        <div className="max-w-4xl mx-auto">
-          <div className="flex items-center gap-2.5 mb-3">
-            <RotatingGlobe size={28} />
-            <p className="text-xs text-stone-400">Ming's Travel Log</p>
-          </div>
+      <header className="relative overflow-hidden bg-white border-b border-stone-200 px-4 sm:px-6 py-4 sm:py-5">
+        {/* Trip landmark in the blank centre-right of the top bar */}
+        <div className="absolute top-0 right-[2%] sm:right-[10%] h-full max-h-[190px] w-[80%] sm:w-[60%] pointer-events-none">
+          <TripWatermark watermark={trip.watermark} header />
+        </div>
+        <div className="relative max-w-4xl mx-auto">
+          <p className="text-xs text-stone-400 mb-3">Ming's Travel Log</p>
           <div className="flex items-start gap-3">
-            <span className="text-4xl">{trip.cover_emoji}</span>
-            <div>
-              <h1 className="text-2xl font-semibold text-stone-800">{trip.title}</h1>
-              {trip.destination && <p className="flex items-center gap-1 text-stone-500 text-sm mt-0.5"><MapPin size={13} />{trip.destination}</p>}
+            <span className="text-3xl sm:text-4xl leading-none">{trip.cover_emoji}</span>
+            <div className="min-w-0">
+              <h1 className="text-xl sm:text-2xl font-semibold text-stone-800 break-words">{trip.title}</h1>
+              {trip.destination && <p className="flex items-center gap-1 text-stone-500 text-sm mt-0.5"><MapPin size={13} className="text-sky-500" />{trip.destination}</p>}
               {trip.start_date && (
-                <p className="flex items-center gap-1.5 text-xs text-stone-400 mt-0.5">
-                  <Calendar size={12} />
+                <p className="flex flex-wrap items-center gap-1.5 text-xs text-stone-400 mt-0.5">
+                  <Calendar size={12} className="text-sky-500" />
                   {fmt(trip.start_date)}{trip.end_date && ` – ${fmt(trip.end_date)}`}
                   {duration && <span>· {duration} days</span>}
                 </p>
@@ -293,13 +294,13 @@ export default function SharePage() {
           <div className="flex gap-1 mt-4">
             {['itinerary', 'diary'].map(t => (
               <button key={t} onClick={() => setTab(t)}
-                className={`px-4 py-1.5 rounded-lg text-sm font-medium capitalize transition-colors ${tab === t ? 'bg-stone-800 text-white' : 'text-stone-500 hover:text-stone-800 hover:bg-stone-100'}`}>{t}</button>
+                className={`flex-1 sm:flex-none px-4 py-2 sm:py-1.5 rounded-lg text-sm font-medium capitalize transition-colors ${tab === t ? 'bg-sky-600 text-white' : 'text-stone-500 hover:text-sky-700 hover:bg-sky-50'}`}>{t}</button>
             ))}
           </div>
         </div>
       </header>
 
-      <main className="max-w-4xl mx-auto px-6 py-6">
+      <main className="max-w-4xl mx-auto px-3 sm:px-6 py-4 sm:py-6">
         {tab === 'itinerary'
           ? <ReadOnlyItinerary stops={stops} />
           : <ReadOnlyDiary entries={entries} slug={slug} />

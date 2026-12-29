@@ -57,19 +57,22 @@ function stripMd(text) {
 }
 
 export default function TripMap({ stops, dayPoints = [] }) {
-  const [height, setHeight] = useState(384)
+  const [height, setHeight] = useState(() => (window.innerWidth < 640 ? 300 : 384))
 
+  // Drag handle works with mouse, touch and pen (pointer events).
   function startResize(e) {
     e.preventDefault()
     const startY = e.clientY
     const startH = height
-    function onMove(e) { setHeight(Math.max(180, Math.min(900, startH + e.clientY - startY))) }
+    function onMove(ev) { setHeight(Math.max(180, Math.min(900, startH + ev.clientY - startY))) }
     function onUp() {
-      document.removeEventListener('mousemove', onMove)
-      document.removeEventListener('mouseup', onUp)
+      document.removeEventListener('pointermove', onMove)
+      document.removeEventListener('pointerup', onUp)
+      document.removeEventListener('pointercancel', onUp)
     }
-    document.addEventListener('mousemove', onMove)
-    document.addEventListener('mouseup', onUp)
+    document.addEventListener('pointermove', onMove)
+    document.addEventListener('pointerup', onUp)
+    document.addEventListener('pointercancel', onUp)
   }
 
   if (stops.length === 0 && dayPoints.length === 0) {
@@ -85,7 +88,7 @@ export default function TripMap({ stops, dayPoints = [] }) {
   const fmtDay = d => new Date(d + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
 
   return (
-    <div className="rounded-xl overflow-hidden border border-stone-200 select-none" style={{ height }}>
+    <div className="isolate rounded-xl overflow-hidden border border-stone-200 select-none" style={{ height }}>
       <div className="h-full relative">
         <MapContainer center={allPoints[0]} zoom={5} className="h-full w-full">
           <TileLayer
@@ -131,8 +134,9 @@ export default function TripMap({ stops, dayPoints = [] }) {
 
         {/* Drag-to-resize handle */}
         <div
-          onMouseDown={startResize}
-          className="absolute bottom-0 left-0 right-0 h-3 flex items-center justify-center cursor-ns-resize bg-white/70 hover:bg-white/90 transition-colors z-[1000]"
+          onPointerDown={startResize}
+          style={{ touchAction: 'none' }}
+          className="absolute bottom-0 left-0 right-0 h-5 sm:h-3 flex items-center justify-center cursor-ns-resize bg-white/70 hover:bg-white/90 transition-colors z-[1000]"
           title="Drag to resize"
         >
           <div className="w-10 h-1 rounded-full bg-stone-400" />

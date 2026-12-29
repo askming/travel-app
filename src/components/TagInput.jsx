@@ -24,7 +24,7 @@ export default function TagInput({ value, onChange, suggestions = [] }) {
   return (
     <div>
       <div
-        className="min-h-[38px] w-full px-2 py-1.5 rounded-lg border border-stone-300 flex flex-wrap gap-1.5 items-center cursor-text focus-within:ring-2 focus-within:ring-stone-400"
+        className="min-h-[38px] w-full px-2 py-1.5 rounded-lg border border-stone-300 flex flex-wrap gap-1.5 items-center cursor-text focus-within:ring-2 focus-within:ring-sky-300"
         onClick={() => ref.current?.focus()}
       >
         {value.map(tag => (

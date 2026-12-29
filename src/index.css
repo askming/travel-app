@@ -24,3 +24,20 @@ body {
 .wmde-markdown ul ul { list-style: circle; }
 .wmde-markdown ul ul ul { list-style: square; }
 .wmde-markdown li { margin: 0.2em 0; }
+
+/* ── Mobile / touch ─────────────────────────────────────────────────────────── */
+
+/* Controls revealed on hover (edit, delete, remove photo) stay visible on touch screens. */
+@media (hover: none) {
+  .opacity-0[class*="group-hover"] { opacity: 1 !important; }
+}
+
+/* iOS zooms into inputs smaller than 16px; use 16px on phones. The markdown editor's textarea and
+   its highlight overlay must share one size, so both are set together. */
+@media (max-width: 639px) {
+  input, select, textarea { font-size: 16px !important; }
+  .w-md-editor-text-input, .w-md-editor-text-pre, .w-md-editor-text-pre > code { font-size: 16px !important; line-height: 1.5 !important; }
+}
+
+/* Keep content clear of the iPhone home indicator in full-screen sheets. */
+.pb-safe { padding-bottom: max(0.75rem, env(safe-area-inset-bottom)); }

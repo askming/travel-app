@@ -10,7 +10,7 @@ import { Plus, LogOut, MapPin, Calendar, Pencil, Trash2, Map } from 'lucide-reac
 import EmojiPicker from '../components/EmojiPicker'
 import WorldMap from '../components/WorldMap'
 
-const inputCls = 'w-full px-3 py-2 rounded-lg border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-stone-400'
+const inputCls = 'w-full px-3 py-2 rounded-lg border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-sky-300'
 
 function tripDuration(start, end) {
   if (!start || !end) return null
@@ -42,8 +42,8 @@ function choiceOf(watermark) {
 
 function TripFormModal({ title, form, setForm, onSubmit, onClose, submitLabel }) {
   return (
-    <div className="fixed inset-0 bg-black/40 flex items-start justify-center p-4 z-50 overflow-y-auto">
-      <div className="bg-white rounded-2xl shadow-lg p-6 w-full max-w-lg my-auto">
+    <div className="fixed inset-0 bg-black/40 flex items-start justify-center sm:p-4 z-50 overflow-y-auto">
+      <div className="bg-white sm:rounded-2xl shadow-lg px-4 pt-5 sm:p-6 w-full max-w-lg min-h-full sm:min-h-0 sm:my-auto">
         <h2 className="text-lg font-semibold text-stone-800 mb-4">{title}</h2>
         <form onSubmit={onSubmit} className="space-y-3">
           <div>
@@ -70,9 +70,9 @@ function TripFormModal({ title, form, setForm, onSubmit, onClose, submitLabel })
               <input type="date" value={form.end_date} onChange={e => setForm(f => ({ ...f, end_date: e.target.value }))} min={form.start_date || undefined} className={inputCls} />
             </div>
           </div>
-          <div className="flex gap-2 pt-1">
-            <button type="button" onClick={onClose} className="flex-1 py-2 rounded-lg border border-stone-300 text-sm text-stone-600 hover:bg-stone-50">Cancel</button>
-            <button type="submit" className="flex-1 py-2 rounded-lg bg-stone-800 text-white text-sm font-medium hover:bg-stone-700">{submitLabel}</button>
+          <div className="sticky bottom-0 -mx-4 sm:mx-0 px-4 sm:px-0 pt-3 pb-safe sm:pb-0 bg-white/95 backdrop-blur border-t border-stone-100 sm:border-0 flex gap-2">
+            <button type="button" onClick={onClose} className="flex-1 py-2.5 sm:py-2 rounded-lg border border-stone-300 text-sm text-stone-600 hover:bg-stone-50">Cancel</button>
+            <button type="submit" className="flex-1 py-2.5 sm:py-2 rounded-lg bg-sky-600 text-white text-sm font-medium hover:bg-sky-700">{submitLabel}</button>
           </div>
         </form>
       </div>
@@ -171,23 +171,23 @@ export default function TripsPage() {
 
   return (
     <div className="min-h-screen bg-stone-50">
-      <header className="bg-white border-b border-stone-200 px-6 py-4 flex items-center justify-between">
-        <div className="flex items-center gap-3">
+      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-stone-200 px-4 sm:px-6 py-3 sm:py-4 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
           <RotatingGlobe size={34} />
-          <h1 className="text-xl font-semibold text-stone-800">Ming's Travel Log</h1>
+          <h1 className="text-lg sm:text-xl font-semibold text-stone-800 truncate">Ming's Travel Log</h1>
         </div>
-        <div className="flex gap-3">
-          <button onClick={() => { setForm(EMPTY_FORM); setShowForm(true) }}
-            className="flex items-center gap-2 bg-stone-800 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-stone-700 transition-colors">
-            <Plus size={16} /> New trip
+        <div className="flex gap-1 sm:gap-3 shrink-0">
+          <button onClick={() => { setForm(EMPTY_FORM); setShowForm(true) }} title="New trip"
+            className="flex items-center gap-2 bg-sky-600 text-white px-3 sm:px-4 py-2 rounded-lg text-sm font-medium hover:bg-sky-700 transition-colors">
+            <Plus size={16} /> <span className="hidden sm:inline">New trip</span>
           </button>
-          <button onClick={logout} className="p-2 text-stone-400 hover:text-stone-600">
+          <button onClick={logout} title="Sign out" className="p-2 text-stone-400 hover:text-sky-700">
             <LogOut size={18} />
           </button>
         </div>
       </header>
 
-      <main className="max-w-3xl mx-auto px-6 py-8">
+      <main className="max-w-3xl mx-auto px-3 sm:px-6 py-5 sm:py-8">
         {mapStops.length > 0 && (
           <div className="mb-8">
             <div className="flex items-center justify-between mb-2">
@@ -199,7 +199,7 @@ export default function TripsPage() {
               </button>
             </div>
             {showMap && (
-              <div className="h-72 rounded-xl overflow-hidden border border-stone-200">
+              <div className="isolate h-56 sm:h-72 rounded-xl overflow-hidden border border-stone-200">
                 <WorldMap stops={mapStops} />
               </div>
             )}
@@ -233,17 +233,17 @@ export default function TripsPage() {
               return (
                 <div key={trip.id} className="relative group">
                   <button onClick={() => navigate(tripUrl)}
-                    className="relative overflow-hidden w-full bg-white border border-stone-200 rounded-xl p-5 text-left hover:border-stone-400 hover:shadow-sm transition-all">
+                    className="relative overflow-hidden w-full bg-white border border-stone-200 rounded-xl p-4 sm:p-5 text-left hover:border-sky-300 hover:shadow-sm transition-all">
                     <TripWatermark watermark={trip.watermark} />
-                    <div className="relative flex items-start gap-4">
-                      <span className="text-3xl">{trip.cover_emoji}</span>
-                      <div className="flex-1 min-w-0 pr-8">
-                        <h2 className="font-semibold text-stone-800 truncate">{trip.title}</h2>
-                        <div className="flex items-center gap-4 mt-1 text-sm text-stone-500 flex-wrap">
-                          {trip.destination && <span className="flex items-center gap-1"><MapPin size={13} />{trip.destination}</span>}
+                    <div className="relative flex items-start gap-3 sm:gap-4">
+                      <span className="text-2xl sm:text-3xl leading-none">{trip.cover_emoji}</span>
+                      <div className="flex-1 min-w-0 pr-16 sm:pr-8">
+                        <h2 className="font-semibold text-stone-800 line-clamp-2 sm:truncate">{trip.title}</h2>
+                        <div className="flex items-center gap-x-4 gap-y-0.5 mt-1 text-sm text-stone-500 flex-wrap">
+                          {trip.destination && <span className="flex items-center gap-1"><MapPin size={13} className="text-sky-500" />{trip.destination}</span>}
                           {trip.start_date && (
-                            <span className="flex items-center gap-1">
-                              <Calendar size={13} />
+                            <span className="flex flex-wrap items-center gap-1">
+                              <Calendar size={13} className="text-sky-500" />
                               {new Date(trip.start_date + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
                               {trip.end_date && ` – ${new Date(trip.end_date + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`}
                               {duration && <span className="text-stone-400">· {duration}</span>}
@@ -253,9 +253,9 @@ export default function TripsPage() {
                       </div>
                     </div>
                   </button>
-                  <div className="absolute right-4 top-1/2 -translate-y-1/2 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <button onClick={e => openEdit(e, trip)} className="p-1.5 text-stone-300 hover:text-stone-600 rounded-lg hover:bg-stone-100" title="Edit trip"><Pencil size={15} /></button>
-                    <button onClick={e => deleteTrip(e, trip)} className="p-1.5 text-stone-300 hover:text-red-500 rounded-lg hover:bg-red-50" title="Delete trip"><Trash2 size={15} /></button>
+                  <div className="absolute right-2 top-2 sm:right-4 sm:top-1/2 sm:-translate-y-1/2 flex gap-0.5 sm:gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <button onClick={e => openEdit(e, trip)} className="p-2 sm:p-1.5 text-stone-400 hover:text-sky-700 rounded-lg hover:bg-sky-50" title="Edit trip"><Pencil size={15} /></button>
+                    <button onClick={e => deleteTrip(e, trip)} className="p-2 sm:p-1.5 text-stone-400 hover:text-red-500 rounded-lg hover:bg-red-50" title="Delete trip"><Trash2 size={15} /></button>
                   </div>
                 </div>
               )

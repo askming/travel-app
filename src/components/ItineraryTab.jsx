@@ -154,7 +154,7 @@ export default function ItineraryTab({ tripId }) {
       }),
     }))
   }
-  const inputCls = 'w-full px-3 py-2 rounded-lg border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-stone-400'
+  const inputCls = 'w-full px-3 py-2 rounded-lg border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-sky-300'
   const mapStops = stops.filter(s => s.lat && s.lng)
   const dayPoints = collectDayPoints(stops)
 
@@ -164,11 +164,11 @@ export default function ItineraryTab({ tripId }) {
         <div className="flex gap-1">
           {['timeline', 'map'].map(v => (
             <button key={v} onClick={() => setView(v)}
-              className={`px-3 py-1 rounded-lg text-sm capitalize transition-colors ${view === v ? 'bg-stone-200 text-stone-800 font-medium' : 'text-stone-500 hover:bg-stone-100'}`}
+              className={`px-3 py-1 rounded-lg text-sm capitalize transition-colors ${view === v ? 'bg-sky-100 text-sky-800 font-medium' : 'text-stone-500 hover:bg-stone-100'}`}
             >{v}</button>
           ))}
         </div>
-        <button onClick={openNew} className="flex items-center gap-1.5 bg-stone-800 text-white px-3 py-1.5 rounded-lg text-sm hover:bg-stone-700">
+        <button onClick={openNew} className="flex items-center gap-1.5 bg-sky-600 text-white px-3 py-2 sm:py-1.5 rounded-lg text-sm hover:bg-sky-700">
           <Plus size={14} /> Add stop
         </button>
       </div>
@@ -182,7 +182,7 @@ export default function ItineraryTab({ tripId }) {
         </div>
       ) : (
         <div className="relative">
-          <div className="absolute left-4 top-0 bottom-0 w-px bg-stone-200" />
+          <div className="absolute left-3 sm:left-4 top-0 bottom-0 w-px bg-sky-100" />
           <div className="space-y-4">
             {stops.map((stop, i) => {
               const days = getDays(stop.start_date, stop.end_date)
@@ -190,21 +190,21 @@ export default function ItineraryTab({ tripId }) {
               const locs = parseDayLocations(stop.day_locations)
               const multiDay = days.length > 1
               return (
-                <div key={stop.id} className="relative pl-12">
-                  <div className="absolute left-2 top-4 w-5 h-5 rounded-full bg-stone-800 text-white text-xs flex items-center justify-center font-medium">
+                <div key={stop.id} className="relative pl-9 sm:pl-12">
+                  <div className="absolute left-0.5 sm:left-2 top-4 w-5 h-5 rounded-full bg-sky-600 text-white text-xs flex items-center justify-center font-medium">
                     {i + 1}
                   </div>
-                  <div className="bg-white border border-stone-200 rounded-xl p-4">
+                  <div className="bg-white border border-stone-200 rounded-xl p-3 sm:p-4">
                     <div className="flex items-start justify-between gap-2">
-                      <div>
+                      <div className="min-w-0">
                         <p className="text-xs text-stone-400 font-medium">{formatDateRange(stop.start_date, stop.end_date)}</p>
                         <h3 className="font-semibold text-stone-800 mt-0.5 flex items-center gap-1">
-                          <MapPin size={14} className="text-stone-400 shrink-0" />{stop.destination}
+                          <MapPin size={14} className="text-sky-500 shrink-0" />{stop.destination}
                         </h3>
                       </div>
                       <div className="flex gap-1 shrink-0">
-                        <button onClick={() => openEdit(stop)} className="p-1.5 text-stone-400 hover:text-stone-700 rounded-lg hover:bg-stone-100"><Pencil size={14} /></button>
-                        <button onClick={() => deleteStop(stop.id)} className="p-1.5 text-stone-400 hover:text-red-500 rounded-lg hover:bg-stone-100"><Trash2 size={14} /></button>
+                        <button onClick={() => openEdit(stop)} className="p-2 sm:p-1.5 text-stone-400 hover:text-sky-700 rounded-lg hover:bg-sky-50"><Pencil size={14} /></button>
+                        <button onClick={() => deleteStop(stop.id)} className="p-2 sm:p-1.5 text-stone-400 hover:text-red-500 rounded-lg hover:bg-red-50"><Trash2 size={14} /></button>
                       </div>
                     </div>
                     <div className="mt-3 space-y-3 text-sm">
@@ -254,8 +254,8 @@ export default function ItineraryTab({ tripId }) {
       )}
 
       {showForm && (
-        <div className="fixed inset-0 bg-black/40 flex items-start justify-center p-4 z-50 overflow-y-auto">
-          <div className="bg-white rounded-2xl shadow-lg p-6 w-full max-w-2xl my-auto">
+        <div className="fixed inset-0 bg-black/40 flex items-start justify-center sm:p-4 z-50 overflow-y-auto">
+          <div className="bg-white sm:rounded-2xl shadow-lg px-4 pt-5 sm:p-6 w-full max-w-2xl min-h-full sm:min-h-0 sm:my-auto">
             <h2 className="text-lg font-semibold text-stone-800 mb-4">{editing ? 'Edit stop' : 'Add stop'}</h2>
             <form onSubmit={saveStop} className="space-y-4">
               <div className="flex gap-2">
@@ -270,8 +270,8 @@ export default function ItineraryTab({ tripId }) {
               </div>
               <input placeholder="Destination *" value={form.destination} onChange={e => set('destination', e.target.value)} required className={inputCls} />
               <div className="flex gap-2">
-                <input placeholder="Latitude (e.g. 35.6762)" value={form.lat ?? ''} onChange={e => set('lat', e.target.value)} className={inputCls} />
-                <input placeholder="Longitude (e.g. 139.6503)" value={form.lng ?? ''} onChange={e => set('lng', e.target.value)} className={inputCls} />
+                <input placeholder="Latitude (e.g. 35.6762)" inputMode="decimal" value={form.lat ?? ''} onChange={e => set('lat', e.target.value)} className={inputCls + ' min-w-0'} />
+                <input placeholder="Longitude (e.g. 139.6503)" inputMode="decimal" value={form.lng ?? ''} onChange={e => set('lng', e.target.value)} className={inputCls + ' min-w-0'} />
               </div>
               <p className="text-xs text-stone-400 -mt-2">Tip: right-click on maps.google.com to copy coordinates. Paste "lat, lng" into a day location's Lat field to fill both. Locations without valid coordinates aren't saved.</p>
 
@@ -289,15 +289,15 @@ export default function ItineraryTab({ tripId }) {
                       />
                       <div className="mt-2 space-y-1.5">
                         {(dayLocations[d] || []).map((loc, li) => (
-                          <div key={li} className="flex gap-1.5 items-center">
-                            <MapPin size={14} className="text-red-500 shrink-0" />
-                            <input placeholder="Place name" value={loc.name} onChange={e => updateLoc(d, li, 'name', e.target.value)} className={inputCls + ' flex-[2]'} />
-                            <input placeholder="Lat" value={loc.lat} onChange={e => updateLoc(d, li, 'lat', e.target.value)} className={inputCls + ' flex-1 ' + (loc.lat !== '' && !isValidLoc(loc) ? 'border-red-300' : '')} />
-                            <input placeholder="Lng" value={loc.lng} onChange={e => updateLoc(d, li, 'lng', e.target.value)} className={inputCls + ' flex-1 ' + (loc.lng !== '' && !isValidLoc(loc) ? 'border-red-300' : '')} />
-                            <button type="button" onClick={() => removeLoc(d, li)} className="p-1.5 text-stone-400 hover:text-red-500 rounded-lg hover:bg-stone-100 shrink-0"><X size={14} /></button>
+                          <div key={li} className="flex flex-wrap sm:flex-nowrap gap-1.5 items-center bg-stone-50 sm:bg-transparent rounded-lg p-1.5 sm:p-0">
+                            <MapPin size={14} className="hidden sm:block text-red-500 shrink-0" />
+                            <input placeholder="Place name" value={loc.name} onChange={e => updateLoc(d, li, 'name', e.target.value)} className={inputCls + ' w-full sm:w-auto sm:flex-[2]'} />
+                            <input placeholder="Lat" inputMode="decimal" value={loc.lat} onChange={e => updateLoc(d, li, 'lat', e.target.value)} className={inputCls + ' flex-1 min-w-0 ' + (loc.lat !== '' && !isValidLoc(loc) ? 'border-red-300' : '')} />
+                            <input placeholder="Lng" inputMode="decimal" value={loc.lng} onChange={e => updateLoc(d, li, 'lng', e.target.value)} className={inputCls + ' flex-1 min-w-0 ' + (loc.lng !== '' && !isValidLoc(loc) ? 'border-red-300' : '')} />
+                            <button type="button" onClick={() => removeLoc(d, li)} className="p-2 sm:p-1.5 text-stone-400 hover:text-red-500 rounded-lg hover:bg-stone-100 shrink-0"><X size={14} /></button>
                           </div>
                         ))}
-                        <button type="button" onClick={() => addLoc(d)} className="flex items-center gap-1 text-xs text-stone-500 hover:text-stone-800">
+                        <button type="button" onClick={() => addLoc(d)} className="flex items-center gap-1 text-xs text-sky-600 hover:text-sky-800 py-1">
                           <Plus size={12} /> Add location
                         </button>
                       </div>
@@ -319,9 +319,9 @@ export default function ItineraryTab({ tripId }) {
                 <MarkdownEditor value={form.notes ?? ''} onChange={v => set('notes', v)} placeholder="Any other notes..." height={110} />
               </div>
 
-              <div className="flex gap-2 pt-1">
-                <button type="button" onClick={() => setShowForm(false)} className="flex-1 py-2 rounded-lg border border-stone-300 text-sm text-stone-600 hover:bg-stone-50">Cancel</button>
-                <button type="submit" className="flex-1 py-2 rounded-lg bg-stone-800 text-white text-sm font-medium hover:bg-stone-700">Save</button>
+              <div className="sticky bottom-0 -mx-4 sm:mx-0 px-4 sm:px-0 pt-3 pb-safe sm:pb-0 bg-white/95 backdrop-blur border-t border-stone-100 sm:border-0 flex gap-2">
+                <button type="button" onClick={() => setShowForm(false)} className="flex-1 py-2.5 sm:py-2 rounded-lg border border-stone-300 text-sm text-stone-600 hover:bg-stone-50">Cancel</button>
+                <button type="submit" className="flex-1 py-2.5 sm:py-2 rounded-lg bg-sky-600 text-white text-sm font-medium hover:bg-sky-700">Save</button>
               </div>
             </form>
           </div>

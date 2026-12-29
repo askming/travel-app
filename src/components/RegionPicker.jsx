@@ -20,7 +20,7 @@ export default function RegionPicker({ value, onChange }) {
 
   return (
     <div className="relative">
-      <div className="min-h-[38px] w-full px-2 py-1.5 rounded-lg border border-stone-300 flex flex-wrap gap-1.5 items-center focus-within:ring-2 focus-within:ring-stone-400">
+      <div className="min-h-[38px] w-full px-2 py-1.5 rounded-lg border border-stone-300 flex flex-wrap gap-1.5 items-center focus-within:ring-2 focus-within:ring-sky-300">
         {value.map(l => (
           <span key={l} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-sky-100 text-sky-800">
             {l}

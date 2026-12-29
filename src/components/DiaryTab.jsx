@@ -26,10 +26,10 @@ function DiaryEntryCard({ entry, tripId, tripSlug, onEdit, onDelete }) {
 
   return (
     <div className="bg-white border border-stone-200 rounded-xl overflow-hidden group">
-      <div className="p-5">
-        <div className="flex items-stretch gap-4">
+      <div className="p-4 sm:p-5">
+        <div className="flex items-stretch gap-3 sm:gap-4">
           {hero && (
-            <button onClick={() => navigate(entryUrl)} className="shrink-0 w-[120px] rounded-lg overflow-hidden border border-stone-200">
+            <button onClick={() => navigate(entryUrl)} className="shrink-0 w-[84px] sm:w-[120px] rounded-lg overflow-hidden border border-stone-200">
               <img src={hero.url} alt="" className="w-full h-full object-cover hover:scale-105 transition-transform duration-300" />
             </button>
           )}
@@ -40,14 +40,14 @@ function DiaryEntryCard({ entry, tripId, tripSlug, onEdit, onDelete }) {
                   {entry.date ? new Date(entry.date + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }) : ''}
                 </p>
                 {entry.title && (
-                  <button onClick={() => navigate(entryUrl)} className="font-semibold text-stone-800 mt-0.5 hover:text-stone-500 transition-colors text-left block">
+                  <button onClick={() => navigate(entryUrl)} className="font-semibold text-stone-800 mt-0.5 hover:text-sky-700 transition-colors text-left block">
                     {entry.title}
                   </button>
                 )}
               </div>
               <div className="flex gap-1 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
-                <button onClick={() => onEdit(entry)} className="p-1.5 text-stone-400 hover:text-stone-700 rounded-lg hover:bg-stone-100"><Pencil size={14} /></button>
-                <button onClick={() => onDelete(entry)} className="p-1.5 text-stone-400 hover:text-red-500 rounded-lg hover:bg-red-50"><Trash2 size={14} /></button>
+                <button onClick={() => onEdit(entry)} className="p-2 sm:p-1.5 text-stone-400 hover:text-sky-700 rounded-lg hover:bg-sky-50"><Pencil size={14} /></button>
+                <button onClick={() => onDelete(entry)} className="p-2 sm:p-1.5 text-stone-400 hover:text-red-500 rounded-lg hover:bg-red-50"><Trash2 size={14} /></button>
               </div>
             </div>
             {plainText && <p className="text-sm text-stone-600 leading-relaxed line-clamp-4 mt-1">{plainText}</p>}
@@ -60,7 +60,7 @@ function DiaryEntryCard({ entry, tripId, tripSlug, onEdit, onDelete }) {
         </div>
         {(hasMore || (entry.diary_photos?.length || 0) > 0) && (
           <div className="flex justify-end mt-3">
-            <button onClick={() => navigate(entryUrl)} className="flex items-center gap-1 text-xs text-stone-400 hover:text-stone-700 font-medium transition-colors">
+            <button onClick={() => navigate(entryUrl)} className="flex items-center gap-1 text-xs text-sky-600 hover:text-sky-800 font-medium transition-colors">
               Read more <ArrowRight size={13} />
             </button>
           </div>
@@ -159,13 +159,13 @@ export default function DiaryTab({ tripId, tripSlug }) {
 
   const allLabels = [...new Set(entries.flatMap(e => e.labels || []))]
   const displayed = activeLabel ? entries.filter(e => (e.labels || []).includes(activeLabel)) : entries
-  const inputCls = 'w-full px-3 py-2 rounded-lg border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-stone-400'
+  const inputCls = 'w-full px-3 py-2 rounded-lg border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-sky-300'
   const totalPhotos = existingPhotos.length + files.length
 
   return (
     <div>
       <div className="flex justify-end mb-4">
-        <button onClick={openNew} className="flex items-center gap-1.5 bg-stone-800 text-white px-3 py-1.5 rounded-lg text-sm hover:bg-stone-700">
+        <button onClick={openNew} className="flex items-center gap-1.5 bg-sky-600 text-white px-3 py-2 sm:py-1.5 rounded-lg text-sm hover:bg-sky-700">
           <Plus size={14} /> Add entry
         </button>
       </div>
@@ -175,7 +175,7 @@ export default function DiaryTab({ tripId, tripSlug }) {
         <div className="flex flex-wrap gap-2 mb-4 pb-4 border-b border-stone-200">
           <button
             onClick={() => setActiveLabel(null)}
-            className={`text-xs px-3 py-1 rounded-full font-medium transition-colors ${!activeLabel ? 'bg-stone-800 text-white' : 'bg-stone-100 text-stone-500 hover:bg-stone-200'}`}
+            className={`text-xs px-3 py-1 rounded-full font-medium transition-colors ${!activeLabel ? 'bg-sky-600 text-white' : 'bg-stone-100 text-stone-500 hover:bg-stone-200'}`}
           >All</button>
           {allLabels.map(l => (
             <LabelChip key={l} label={l} onClick={() => setActiveLabel(activeLabel === l ? null : l)} active={activeLabel === l} />
@@ -197,8 +197,8 @@ export default function DiaryTab({ tripId, tripSlug }) {
       )}
 
       {showForm && (
-        <div className="fixed inset-0 bg-black/40 flex items-start justify-center p-4 z-50 overflow-y-auto">
-          <div className="bg-white rounded-2xl shadow-lg p-6 w-full max-w-2xl my-auto">
+        <div className="fixed inset-0 bg-black/40 flex items-start justify-center sm:p-4 z-50 overflow-y-auto">
+          <div className="bg-white sm:rounded-2xl shadow-lg px-4 pt-5 sm:p-6 w-full max-w-2xl min-h-full sm:min-h-0 sm:my-auto">
             <h2 className="text-lg font-semibold text-stone-800 mb-4">{editing ? 'Edit entry' : 'New diary entry'}</h2>
             <form onSubmit={saveEntry} className="space-y-4">
               <input type="date" value={form.date} onChange={e => setForm(f => ({ ...f, date: e.target.value }))} required className={inputCls} />
@@ -224,7 +224,7 @@ export default function DiaryTab({ tripId, tripSlug }) {
                       <div key={photo.id} className="relative group/photo bg-stone-100 rounded-lg overflow-hidden">
                         <img src={photo.url} alt="" className="w-full h-auto max-h-32 object-contain" />
                         <button type="button" onClick={() => removeExistingPhoto(photo)}
-                          className="absolute top-1 right-1 bg-black/60 text-white rounded-full p-1 opacity-0 group-hover/photo:opacity-100 transition-opacity">
+                          className="absolute top-1 right-1 bg-black/60 text-white rounded-full p-1.5 sm:p-1 opacity-0 group-hover/photo:opacity-100 transition-opacity">
                           <X size={12} />
                         </button>
                       </div>
@@ -240,7 +240,7 @@ export default function DiaryTab({ tripId, tripSlug }) {
                       <div key={i} className="relative group/photo bg-stone-100 rounded-lg overflow-hidden">
                         <img src={src} alt="" className="w-full h-auto max-h-32 object-contain" />
                         <button type="button" onClick={() => removeNewFile(i)}
-                          className="absolute top-1 right-1 bg-black/60 text-white rounded-full p-1 opacity-0 group-hover/photo:opacity-100 transition-opacity">
+                          className="absolute top-1 right-1 bg-black/60 text-white rounded-full p-1.5 sm:p-1 opacity-0 group-hover/photo:opacity-100 transition-opacity">
                           <X size={12} />
                         </button>
                       </div>
@@ -259,9 +259,9 @@ export default function DiaryTab({ tripId, tripSlug }) {
                 </div>
               )}
               {uploadError && <p className="text-xs text-red-500 bg-red-50 rounded-lg px-3 py-2">{uploadError}</p>}
-              <div className="flex gap-2 pt-1">
-                <button type="button" onClick={() => setShowForm(false)} className="flex-1 py-2 rounded-lg border border-stone-300 text-sm text-stone-600 hover:bg-stone-50">Cancel</button>
-                <button type="submit" disabled={uploading} className="flex-1 py-2 rounded-lg bg-stone-800 text-white text-sm font-medium hover:bg-stone-700 disabled:opacity-50">
+              <div className="sticky bottom-0 -mx-4 sm:mx-0 px-4 sm:px-0 pt-3 pb-safe sm:pb-0 bg-white/95 backdrop-blur border-t border-stone-100 sm:border-0 flex gap-2">
+                <button type="button" onClick={() => setShowForm(false)} className="flex-1 py-2.5 sm:py-2 rounded-lg border border-stone-300 text-sm text-stone-600 hover:bg-stone-50">Cancel</button>
+                <button type="submit" disabled={uploading} className="flex-1 py-2.5 sm:py-2 rounded-lg bg-sky-600 text-white text-sm font-medium hover:bg-sky-700 disabled:opacity-50">
                   {uploading ? 'Saving…' : 'Save'}
                 </button>
               </div>
