@@ -47,9 +47,9 @@ export default function RotatingGlobe({ size = 240, tilt = 23.4, viewLat = 15, s
       const cT = Math.cos(T), sT = Math.sin(T), cV = Math.cos(V), sV = Math.sin(V)
       // Small globes (top bars) get a more frontal sun and brighter night side so they don't read as dark dots.
       const small = size < 80
-      const L = small ? [-0.3, 0.3, 0.9] : [-0.55, 0.45, 0.7], Ln = Math.hypot(...L)
-      const ambient = small ? 0.7 : 0.07
-      const peak = small ? 1.6 : 1.05 // small globes are boosted overall; the satellite oceans are very dark
+      const L = small ? [-0.3, 0.3, 0.9] : [-0.45, 0.4, 0.8], Ln = Math.hypot(...L)
+      const ambient = small ? 0.85 : 0.25
+      const peak = small ? 1.85 : 1.45 // small globes are boosted overall; the satellite oceans are very dark
       const out = [], rows = [], lons = [], light = [], rim = [], edge = []
       const h = N / 2
       for (let py = 0; py < N; py++) {
@@ -92,9 +92,13 @@ export default function RotatingGlobe({ size = 240, tilt = 23.4, viewLat = 15, s
           const ti = (rows[k] + ((u * TW) | 0)) * 4
           const c = (cd[(rows[k] + ((cu * TW) | 0)) * 4] / 255) * 0.9
           const s = light[k], a = rim[k]
-          let r = dd[ti] * (1 - c) + 255 * c
-          let g = dd[ti + 1] * (1 - c) + 255 * c
-          let b = dd[ti + 2] * (1 - c) + 255 * c
+          // lift the very dark satellite oceans toward a brighter blue (only bluish pixels)
+          let r = dd[ti], g = dd[ti + 1], b = dd[ti + 2]
+          const sea = Math.min(1, Math.max(0, (b - Math.max(r, g)) / 40))
+          r += 10 * sea; g += 45 * sea; b += 85 * sea
+          r = r * (1 - c) + 255 * c
+          g = g * (1 - c) + 255 * c
+          b = b * (1 - c) + 255 * c
           // light + blue atmospheric haze toward the limb
           r = r * s * (1 - a * 0.6) + 90 * a * s
           g = g * s * (1 - a * 0.6) + 170 * a * s
