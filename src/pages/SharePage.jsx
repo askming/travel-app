@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { getShare, listComments, addComment, deleteComment as apiDeleteComment } from '../lib/api'
 import { MapPin, Calendar, ArrowRight, Send, Trash2 } from 'lucide-react'
+import RotatingGlobe from '../components/RotatingGlobe'
 import LabelChip from '../components/LabelChip'
 import MarkdownContent from '../components/MarkdownContent'
 import TripMap from '../components/TripMap'
@@ -271,7 +272,10 @@ export default function SharePage() {
     <div className="min-h-screen bg-stone-50">
       <header className="bg-white border-b border-stone-200 px-6 py-5">
         <div className="max-w-4xl mx-auto">
-          <p className="text-xs text-stone-400 mb-3">Ming's Travel Log</p>
+          <div className="flex items-center gap-2.5 mb-3">
+            <RotatingGlobe size={28} />
+            <p className="text-xs text-stone-400">Ming's Travel Log</p>
+          </div>
           <div className="flex items-start gap-3">
             <span className="text-4xl">{trip.cover_emoji}</span>
             <div>

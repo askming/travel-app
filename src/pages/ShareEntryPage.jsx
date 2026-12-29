@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { getShare } from '../lib/api'
 import { ArrowLeft } from 'lucide-react'
+import RotatingGlobe from '../components/RotatingGlobe'
 import MarkdownContent from '../components/MarkdownContent'
 import Lightbox from '../components/Lightbox'
 import LabelChip from '../components/LabelChip'
@@ -35,7 +36,8 @@ export default function ShareEntryPage() {
 
   return (
     <div className="min-h-screen bg-stone-50">
-      <header className="bg-white border-b border-stone-200 px-6 py-4">
+      <header className="bg-white border-b border-stone-200 px-6 py-4 flex items-center gap-3">
+        <RotatingGlobe size={30} />
         <button onClick={() => navigate(`/share/${slug}?tab=diary`)} className="flex items-center gap-2 text-stone-500 hover:text-stone-800 text-sm">
           <ArrowLeft size={16} /> Back to diary
         </button>

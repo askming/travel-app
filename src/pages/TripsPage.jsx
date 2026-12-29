@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { listTrips, listMappedStops, createTrip as apiCreateTrip, updateTrip, deleteTrip as apiDeleteTrip, logout } from '../lib/api'
+import RotatingGlobe from '../components/RotatingGlobe'
 import { Plus, LogOut, MapPin, Calendar, Pencil, Trash2, Map } from 'lucide-react'
 import EmojiPicker from '../components/EmojiPicker'
 import WorldMap from '../components/WorldMap'
@@ -115,7 +116,10 @@ export default function TripsPage() {
   return (
     <div className="min-h-screen bg-stone-50">
       <header className="bg-white border-b border-stone-200 px-6 py-4 flex items-center justify-between">
-        <h1 className="text-xl font-semibold text-stone-800">Ming's Travel Log</h1>
+        <div className="flex items-center gap-3">
+          <RotatingGlobe size={34} />
+          <h1 className="text-xl font-semibold text-stone-800">Ming's Travel Log</h1>
+        </div>
         <div className="flex gap-3">
           <button onClick={() => { setForm(EMPTY_FORM); setShowForm(true) }}
             className="flex items-center gap-2 bg-stone-800 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-stone-700 transition-colors">
