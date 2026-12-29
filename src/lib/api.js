@@ -252,9 +252,9 @@ export async function compressImage(file, maxSide = 2000, quality = 0.82) {
   }
 }
 
-async function uploadPhotoFile(entryId, file) {
+async function uploadPhotoFile(entryId, file, folder) {
   const small = await compressImage(file)
-  return request(`/api/photos?entry=${encodeURIComponent(entryId)}`, {
+  return request(`/api/photos?entry=${encodeURIComponent(entryId)}&folder=${encodeURIComponent(folder || '')}`, {
     method: 'POST',
     raw: true,
     body: small,
@@ -264,9 +264,13 @@ async function uploadPhotoFile(entryId, file) {
 
 // Uploads files to R2, then records them all in one commit. Returns per-file error messages.
 export async function addPhotos(entryId, files) {
+  // Store the photos in a folder named after the entry's trip.
+  const db = await loadDb()
+  const tripId = db.diary_entries.find(e => e.id === entryId)?.trip_id
+  const folder = db.trips.find(t => t.id === tripId)?.slug
   const uploaded = [], errors = []
   for (const file of files) {
-    try { uploaded.push(await uploadPhotoFile(entryId, file)) } catch (e) { errors.push(`${file.name}: ${e.message}`) }
+    try { uploaded.push(await uploadPhotoFile(entryId, file, folder)) } catch (e) { errors.push(`${file.name}: ${e.message}`) }
   }
   if (uploaded.length) {
     await mutate(`Add ${uploaded.length} photo(s)`, db => {

@@ -207,7 +207,7 @@ export default function ItineraryTab({ tripId, trip, onSaveOverview }) {
                   <div className="absolute left-0.5 sm:left-2 top-4 w-5 h-5 rounded-full bg-sky-600 text-white text-xs flex items-center justify-center font-medium">
                     {i + 1}
                   </div>
-                  <div className="bg-white border border-stone-200 rounded-xl p-3 sm:p-4">
+                  <div className="group bg-white border border-stone-200 rounded-xl p-3 sm:p-4">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <p className="text-xs text-stone-400 font-medium">{formatDateRange(stop.start_date, stop.end_date)}</p>
@@ -215,7 +215,7 @@ export default function ItineraryTab({ tripId, trip, onSaveOverview }) {
                           <MapPin size={14} className="text-sky-500 shrink-0" />{stop.destination}
                         </h3>
                       </div>
-                      <div className="flex gap-1 shrink-0">
+                      <div className="flex gap-1 shrink-0 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
                         <button onClick={() => openEdit(stop)} className="p-2 sm:p-1.5 text-stone-400 hover:text-sky-700 rounded-lg hover:bg-sky-50"><Pencil size={14} /></button>
                         <button onClick={() => deleteStop(stop.id)} className="p-2 sm:p-1.5 text-stone-400 hover:text-red-500 rounded-lg hover:bg-red-50"><Trash2 size={14} /></button>
                       </div>

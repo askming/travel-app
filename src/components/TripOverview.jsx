@@ -78,7 +78,7 @@ export default function TripOverview({ trip, onSave, readOnly = false }) {
   }
 
   return (
-    <section className="relative mb-6 rounded-2xl border border-sky-200 border-l-4 border-l-sky-500 bg-gradient-to-br from-sky-50 via-white to-cyan-50 shadow-sm p-4 sm:p-5">
+    <section className="group relative mb-6 rounded-2xl border border-sky-200 border-l-4 border-l-sky-500 bg-gradient-to-br from-sky-50 via-white to-cyan-50 shadow-sm p-4 sm:p-5">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <h3 className="text-xs font-semibold uppercase tracking-widest text-sky-700">Trip overview</h3>
@@ -91,7 +91,7 @@ export default function TripOverview({ trip, onSave, readOnly = false }) {
           )}
         </div>
         {!readOnly && (hasContent || dates) && (
-          <button onClick={start} title="Edit overview" className="p-2 sm:p-1.5 text-sky-600/70 hover:text-sky-700 rounded-lg hover:bg-white/70 shrink-0"><Pencil size={14} /></button>
+          <button onClick={start} title="Edit overview" className="p-2 sm:p-1.5 text-sky-600/70 hover:text-sky-700 rounded-lg hover:bg-white/70 shrink-0 opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity"><Pencil size={14} /></button>
         )}
       </div>
 

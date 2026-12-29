@@ -268,11 +268,13 @@ async function servePhoto(key, url, env, request, ctx) {
 async function uploadPhoto(request, env, url) {
   const entryId = (url.searchParams.get('entry') || '').replace(/[^a-zA-Z0-9-]/g, '')
   if (!entryId) throw httpError(400, 'Missing entry id')
+  // Photos are grouped in a folder named after the trip (its slug); fall back to the entry id.
+  const folder = (url.searchParams.get('folder') || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 80) || entryId
   const len = Number(request.headers.get('Content-Length') || 0)
   if (len > MAX_PHOTO_BYTES) throw httpError(413, 'Photo too large (max 15 MB)')
   const rawName = decodeURIComponent(request.headers.get('X-File-Name') || 'photo.jpg')
   const name = rawName.replace(/[^a-zA-Z0-9._-]/g, '_').slice(-80)
-  const key = `${entryId}/${Date.now()}_${name}`
+  const key = `${folder}/${Date.now()}_${name}`
   const contentType = request.headers.get('Content-Type') || 'image/jpeg'
   if (!contentType.startsWith('image/')) throw httpError(400, 'Only images are allowed')
   await env.PHOTOS.put(key, request.body, { httpMetadata: { contentType } })
