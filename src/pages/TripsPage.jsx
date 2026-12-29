@@ -194,7 +194,7 @@ export default function TripsPage() {
           <div className="mb-8">
             <div className="flex items-center justify-between mb-2">
               <p className="text-xs font-semibold text-stone-400 uppercase tracking-widest flex items-center gap-1.5">
-                <Map size={12} /> Places visited ({mapStops.length} trip{mapStops.length !== 1 ? 's' : ''})
+                <Map size={12} /> Places visited ({new Set(mapStops.map(m => m.slug)).size} trip{new Set(mapStops.map(m => m.slug)).size !== 1 ? 's' : ''})
               </p>
               <button onClick={() => setShowMap(v => !v)} className="text-xs text-stone-400 hover:text-stone-600">
                 {showMap ? 'Hide map' : 'Show map'}

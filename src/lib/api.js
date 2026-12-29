@@ -140,12 +140,19 @@ export async function deleteTrip(id) {
   })
 }
 
-// One pin per trip (its overview coordinates), for the home-page world map.
+// A trip's home-map pins: `pins` [{ name, lat, lng }], or the single lat/lng older trips have.
+export function tripPins(t) {
+  if (Array.isArray(t.pins) && t.pins.length) return t.pins
+  return t.lat != null && t.lng != null ? [{ name: '', lat: t.lat, lng: t.lng }] : []
+}
+
+// All trips' pins for the home-page world map.
 export async function listMappedTrips() {
   const db = await loadDb()
-  return db.trips
-    .filter(t => t.lat != null && t.lng != null)
-    .map(t => ({ slug: t.slug, destination: t.destination || t.title, lat: Number(t.lat), lng: Number(t.lng), trips: { title: t.title, cover_emoji: t.cover_emoji } }))
+  return db.trips.flatMap(t => tripPins(t).map(p => ({
+    slug: t.slug, destination: p.name || t.destination || t.title,
+    lat: Number(p.lat), lng: Number(p.lng), trips: { title: t.title, cover_emoji: t.cover_emoji },
+  })))
 }
 
 // One-time: give trips without coordinates the average of their stop/visit coordinates.
