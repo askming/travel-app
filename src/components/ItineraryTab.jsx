@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { listStops, saveStop as apiSaveStop, deleteStop as apiDeleteStop } from '../lib/api'
 import { Plus, MapPin, Pencil, Trash2, X } from 'lucide-react'
 import TripMap from './TripMap'
 import MarkdownEditor from './MarkdownEditor'
 import MarkdownContent from './MarkdownContent'
 import TripOverview from './TripOverview'
+import FlightTrail, { StopCloud, seedFrom } from './FlightTrail'
 import { parseDayLocations, serializeDayLocations, isValidLoc } from '../lib/dayLocations'
 
 const EMPTY_STOP = { start_date: '', end_date: '', destination: '', lat: '', lng: '', activities: '', hotel: '', transportation: '', food: '', notes: '' }
@@ -75,6 +76,7 @@ export default function ItineraryTab({ tripId, trip, onSaveOverview }) {
   const [dayActivities, setDayActivities] = useState({})
   const [dayLocations, setDayLocations] = useState({})
   const [view, setView] = useState('timeline')
+  const stopListRef = useRef(null) // the trail measures the last stop card from here
   // Hotel, transportation, food and notes are optional per stop: hidden unless added (or already filled in).
   const [showHotel, setShowHotel] = useState(false)
   const [showTransport, setShowTransport] = useState(false)
@@ -196,8 +198,8 @@ export default function ItineraryTab({ tripId, trip, onSaveOverview }) {
         </div>
       ) : (
         <div className="relative">
-          <div className="absolute left-3 sm:left-4 top-0 bottom-0 w-px bg-sky-100" />
-          <div className="space-y-4">
+          <FlightTrail seed={seedFrom(tripId)} listRef={stopListRef} />
+          <div ref={stopListRef} className="space-y-4">
             {stops.map((stop, i) => {
               const days = getDays(stop.start_date, stop.end_date)
               const acts = parseActivities(stop.activities, stop.start_date)
@@ -205,9 +207,7 @@ export default function ItineraryTab({ tripId, trip, onSaveOverview }) {
               const multiDay = days.length > 1
               return (
                 <div key={stop.id} className="relative pl-9 sm:pl-12">
-                  <div className="absolute left-0.5 sm:left-2 top-4 w-5 h-5 rounded-full bg-sky-600 text-white text-xs flex items-center justify-center font-medium">
-                    {i + 1}
-                  </div>
+                  <StopCloud n={i + 1} className="absolute -left-[5px] sm:left-px top-3.5" />
                   <div className="group bg-white border border-stone-200 rounded-xl p-3 sm:p-4">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
