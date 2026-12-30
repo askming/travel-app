@@ -213,7 +213,7 @@ export default function ItineraryTab({ tripId, trip, onSaveOverview }) {
                       <div className="min-w-0">
                         <p className="text-xs text-stone-400 font-medium">{formatDateRange(stop.start_date, stop.end_date)}</p>
                         <h3 className="font-semibold text-stone-800 mt-0.5 flex items-center gap-1">
-                          <MapPin size={14} className="text-sky-500 shrink-0" />{stop.destination}
+                          {stop.destination}
                         </h3>
                       </div>
                       <div className="flex gap-1 shrink-0 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
@@ -297,7 +297,7 @@ export default function ItineraryTab({ tripId, trip, onSaveOverview }) {
                   {getDays(form.start_date, form.end_date).map((d, di) => (
                     <div key={d}>
                       <p className="text-xs font-semibold text-stone-500 mb-1">{dayLabel(d, di)}</p>
-                      <MarkdownEditor
+                      <MarkdownEditor preview emoji
                         value={dayActivities[d] ?? ''}
                         onChange={v => setDayActivities(prev => ({ ...prev, [d]: v }))}
                         placeholder="- Visit Senso-ji Temple&#10;- Tsukiji fish market"
@@ -328,7 +328,7 @@ export default function ItineraryTab({ tripId, trip, onSaveOverview }) {
                     <label className="text-xs font-medium text-stone-500">Hotel / lodging</label>
                     <button type="button" onClick={() => { setShowHotel(false); set('hotel', '') }} className="flex items-center gap-0.5 text-xs text-stone-400 hover:text-red-500 py-1"><X size={12} /> Remove</button>
                   </div>
-                  <MarkdownEditor value={form.hotel ?? ''} onChange={v => set('hotel', v)} placeholder="e.g. [Park Hyatt Tokyo](https://...)" height={90} />
+                  <MarkdownEditor preview emoji value={form.hotel ?? ''} onChange={v => set('hotel', v)} placeholder="e.g. [Park Hyatt Tokyo](https://...)" height={90} />
                 </div>
               )}
               {showTransport && (
@@ -337,7 +337,7 @@ export default function ItineraryTab({ tripId, trip, onSaveOverview }) {
                     <label className="text-xs font-medium text-stone-500">Transportation</label>
                     <button type="button" onClick={() => { setShowTransport(false); set('transportation', '') }} className="flex items-center gap-0.5 text-xs text-stone-400 hover:text-red-500 py-1"><X size={12} /> Remove</button>
                   </div>
-                  <MarkdownEditor value={form.transportation ?? ''} onChange={v => set('transportation', v)} placeholder="e.g. Shinkansen Tokyo → Kyoto" height={90} />
+                  <MarkdownEditor preview emoji value={form.transportation ?? ''} onChange={v => set('transportation', v)} placeholder="e.g. Shinkansen Tokyo → Kyoto" height={90} />
                 </div>
               )}
               {showFood && (
@@ -346,7 +346,7 @@ export default function ItineraryTab({ tripId, trip, onSaveOverview }) {
                     <label className="text-xs font-medium text-stone-500">Food</label>
                     <button type="button" onClick={() => { setShowFood(false); set('food', '') }} className="flex items-center gap-0.5 text-xs text-stone-400 hover:text-red-500 py-1"><X size={12} /> Remove</button>
                   </div>
-                  <MarkdownEditor value={form.food ?? ''} onChange={v => set('food', v)} placeholder="Restaurants, dishes to try… e.g. **Ichiran** ramen, Tsukiji outer market" height={90} />
+                  <MarkdownEditor preview emoji value={form.food ?? ''} onChange={v => set('food', v)} placeholder="Restaurants, dishes to try… e.g. **Ichiran** ramen, Tsukiji outer market" height={90} />
                 </div>
               )}
               {showNotes && (
@@ -355,7 +355,7 @@ export default function ItineraryTab({ tripId, trip, onSaveOverview }) {
                     <label className="text-xs font-medium text-stone-500">Notes</label>
                     <button type="button" onClick={() => { setShowNotes(false); set('notes', '') }} className="flex items-center gap-0.5 text-xs text-stone-400 hover:text-red-500 py-1"><X size={12} /> Remove</button>
                   </div>
-                  <MarkdownEditor value={form.notes ?? ''} onChange={v => set('notes', v)} placeholder="Any other notes..." height={110} />
+                  <MarkdownEditor preview emoji value={form.notes ?? ''} onChange={v => set('notes', v)} placeholder="Any other notes..." height={110} />
                 </div>
               )}
               {(!showHotel || !showTransport || !showFood || !showNotes) && (

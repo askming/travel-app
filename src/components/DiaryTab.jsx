@@ -205,7 +205,7 @@ export default function DiaryTab({ tripId, tripSlug }) {
               <input placeholder="Title (optional)" value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} className={inputCls} />
               <div>
                 <label className="text-xs font-medium text-stone-500 mb-1 block">Entry</label>
-                <MarkdownEditor value={form.body} onChange={v => setForm(f => ({ ...f, body: v }))}
+                <MarkdownEditor preview emoji value={form.body} onChange={v => setForm(f => ({ ...f, body: v }))}
                   placeholder="Write about your day… use **bold**, - lists, [links](url), emojis 🌸" height={260} />
               </div>
               <div>

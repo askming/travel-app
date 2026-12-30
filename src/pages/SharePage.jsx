@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { getShare, listComments, addComment, deleteComment as apiDeleteComment } from '../lib/api'
-import { MapPin, ArrowRight, Send, Trash2 } from 'lucide-react'
+import { ArrowRight, Send, Trash2 } from 'lucide-react'
 import TripWatermark from '../components/TripWatermark'
 import TripOverview from '../components/TripOverview'
 import LabelChip from '../components/LabelChip'
@@ -74,7 +74,7 @@ function ReadOnlyItinerary({ stops, trip }) {
                   <div className="absolute left-0.5 sm:left-2 top-4 w-5 h-5 rounded-full bg-sky-600 text-white text-xs flex items-center justify-center font-medium">{i + 1}</div>
                   <div className="bg-white border border-stone-200 rounded-xl p-3 sm:p-4">
                     <p className="text-xs text-stone-400 font-medium">{formatDateRange(stop.start_date, stop.end_date)}</p>
-                    <h3 className="font-semibold text-stone-800 mt-0.5 flex items-center gap-1"><MapPin size={14} className="text-sky-500 shrink-0" />{stop.destination}</h3>
+                    <h3 className="font-semibold text-stone-800 mt-0.5 flex items-center gap-1">{stop.destination}</h3>
                     <div className="mt-2 space-y-2 text-sm">
                       {(stop.activities || Object.keys(locs).length > 0) && (days.length > 1 ? (
                         <div className="space-y-2">
